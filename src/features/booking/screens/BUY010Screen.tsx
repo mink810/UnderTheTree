@@ -19,7 +19,6 @@ import AgreementChecklist, {
   allAgreementsChecked,
 } from '@/features/booking/components/AgreementChecklist';
 import ConfirmSectionCard from '@/features/booking/components/ConfirmSectionCard';
-import { MOCK_SELLER_AREA } from '@/features/booking/data/sellerProduct.mock';
 import { sellerProductService } from '@/features/booking/services/sellerProductService';
 import { SellerProduct } from '@/features/booking/types/seller-product.types';
 import {
@@ -220,7 +219,7 @@ export default function BUY010Screen() {
   }
 
   const areaLabel =
-    MOCK_SELLER_AREA[seller.id] ?? seller.region;
+    seller.region;
 
   const bottomHeight = 88 + insets.bottom;
 

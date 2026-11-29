@@ -23,6 +23,7 @@ export default function RootLayout() {
         <Stack.Screen name="login" />
         <Stack.Screen name="find-id" />
         <Stack.Screen name="find-password" />
+        <Stack.Screen name="auth" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="force-update" />
         <Stack.Screen name="(buyer)" />

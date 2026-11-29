@@ -25,7 +25,9 @@ import {
 } from '@/features/booking/types/payment.types';
 import { confirmationToRouteParams } from '@/features/booking/utils/bookingConfirmation';
 import { createReservationNumber } from '@/features/booking/utils/bookingComplete';
+import { bookingService } from '@/features/booking/services/bookingService';
 import { createMockBookingId } from '@/features/booking/utils/bookingId';
+import { isUuid } from '@/features/seller/services/sellerAuthService';
 import { formatKoreanDateTimeSummary } from '@/features/booking/utils/time';
 import { sellerService } from '@/features/seller/services/sellerService';
 import { Seller } from '@/features/seller/types/seller.types';
@@ -48,6 +50,7 @@ function parseConfirmation(
   return {
     sellerId: params.sellerId,
     productId: params.productId,
+    scheduleId: params.scheduleId || undefined,
     date: params.date,
     startTime: params.startTime,
     endTime: params.endTime,
@@ -162,12 +165,38 @@ export default function BUY012Screen() {
       if (result.status === 'PAID') {
         setPaymentStatus('PAID');
 
+        let resolvedBookingId = result.bookingId;
+
+        if (
+          confirmation.scheduleId &&
+          isUuid(confirmation.scheduleId) &&
+          product
+        ) {
+          const reservationId =
+            await bookingService.createReservationFromCheckout({
+              sellerId: confirmation.sellerId,
+              productId: confirmation.productId,
+              scheduleId: confirmation.scheduleId,
+              productName: product.name,
+              date: confirmation.date,
+              startTime: confirmation.startTime,
+              endTime: confirmation.endTime,
+              durationMinutes: confirmation.durationMinutes,
+              totalPrice: confirmation.totalAmount,
+              status: 'CONFIRMED',
+            });
+
+          if (reservationId) {
+            resolvedBookingId = reservationId;
+          }
+        }
+
         router.replace({
           pathname: '/booking/[sellerId]/complete',
           params: {
             sellerId: confirmation.sellerId,
             ...confirmationToRouteParams(confirmation),
-            bookingId: result.bookingId,
+            bookingId: resolvedBookingId,
             paymentId: result.paymentId,
             paidAt: result.paidAt ?? '',
             reservationNumber: createReservationNumber(

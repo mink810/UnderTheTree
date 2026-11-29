@@ -25,7 +25,6 @@ import ReviewPhotoPicker from '@/features/review/components/ReviewPhotoPicker';
 import ReviewTagSelector from '@/features/review/components/ReviewTagSelector';
 import StarRatingInput from '@/features/review/components/StarRatingInput';
 import {
-  MOCK_BUYER_ID,
   REVIEW_MAX_LENGTH,
   REVIEW_MIN_LENGTH,
 } from '@/features/review/constants/reviewTags';
@@ -154,7 +153,7 @@ export default function BUY023Screen() {
       await reviewService.createReview({
         bookingId: booking.id,
         sellerId: booking.sellerId,
-        buyerId: MOCK_BUYER_ID,
+        buyerId: booking.id,
         rating,
         tags,
         content: content.trim(),
@@ -173,7 +172,9 @@ export default function BUY023Screen() {
       const message =
         error instanceof Error && error.message === 'DUPLICATE_REVIEW'
           ? '이미 작성한 후기가 있어요.'
-          : '후기 등록에 실패했어요. 잠시 후 다시 시도해 주세요.';
+          : error instanceof Error && error.message === 'CREATE_FAILED'
+            ? '후기 등록에 실패했어요. 로그인·예약 완료 상태·INSERT 정책을 확인해 주세요.'
+            : '후기 등록에 실패했어요. 잠시 후 다시 시도해 주세요.';
 
       Alert.alert('등록 실패', message);
     } finally {

@@ -6,7 +6,7 @@ import {
 
 const SLOT_STEP_MINUTES = 30;
 
-function findSlotCovering(
+export function findSlotCovering(
   slots: AvailableSlot[],
   startMinutes: number
 ): AvailableSlot | undefined {
@@ -148,4 +148,12 @@ export function computeBookingEndTime(
   durationMinutes: number
 ): string {
   return addMinutesToTime(startTime, durationMinutes);
+}
+
+export function findScheduleIdForStartTime(
+  daySlots: AvailableSlot[],
+  startTime: string
+): string | undefined {
+  const slot = findSlotCovering(daySlots, parseTimeToMinutes(startTime));
+  return slot?.id;
 }

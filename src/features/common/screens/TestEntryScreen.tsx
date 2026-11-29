@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BRAND } from '@/constants/brand';
@@ -28,8 +28,15 @@ export default function TestEntryScreen() {
   };
 
   const goBuyerTest = async () => {
-    await authSessionService.signInDemo();
-    router.replace('/home' as Href);
+    try {
+      await authSessionService.signInDemo();
+      router.replace('/home' as Href);
+    } catch {
+      Alert.alert(
+        '안내',
+        '데모 계정이 없어요. 회원가입 후 로그인 테스트를 이용해 주세요.'
+      );
+    }
   };
 
   const testSelect = async () => {

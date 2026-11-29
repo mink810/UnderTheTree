@@ -57,8 +57,12 @@ export default function BUY009Screen() {
 
   const durationMinutes = product?.durationMinutes ?? 0;
 
-  const { loading: slotsLoading, isDateSelectable, getTimeOptions } =
-    useBookingAvailability(sellerId, durationMinutes);
+  const {
+    loading: slotsLoading,
+    isDateSelectable,
+    getTimeOptions,
+    resolveScheduleId,
+  } = useBookingAvailability(sellerId, durationMinutes);
 
   useEffect(() => {
     let mounted = true;
@@ -194,11 +198,15 @@ export default function BUY009Screen() {
       product.durationMinutes
     );
 
+    const scheduleId =
+      resolveScheduleId(selectedDateKey, selectedStartTime) ?? '';
+
     router.push({
       pathname: '/booking/[sellerId]/confirm',
       params: {
         sellerId,
         productId,
+        scheduleId,
         date: selectedDateKey,
         startTime: selectedStartTime,
         endTime,

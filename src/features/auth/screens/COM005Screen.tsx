@@ -16,27 +16,37 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
 import AuthRoundCheckbox from '@/features/auth/components/AuthRoundCheckbox';
+import BirthDateSelect from '@/features/auth/components/BirthDateSelect';
 import TermsDetailModal, {
   marketingTermsBody,
   privacyPolicyBody,
   serviceTermsBody,
 } from '@/features/auth/components/TermsDetailModal';
-import { authSessionService } from '@/features/auth/services/authSessionService';
 import { authSignupService } from '@/features/auth/services/authSignupService';
+import {
+  passwordPolicyMessage,
+  validateSignUpForm,
+} from '@/features/auth/utils/signupValidation';
 
 /** COM-005 회원가입 */
 export default function COM005Screen() {
   const router = useRouter();
 
-  const [userId, setUserId] = useState('');
+  const [loginId, setLoginId] = useState('');
+  const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [birthDate, setBirthDate] = useState('');
 
-  const [userIdVerified, setUserIdVerified] = useState(false);
-  const [verifiedUserId, setVerifiedUserId] = useState('');
-  const [userIdHint, setUserIdHint] = useState('');
+  const [loginIdVerified, setLoginIdVerified] = useState(false);
+  const [verifiedLoginId, setVerifiedLoginId] = useState('');
+  const [loginIdHint, setLoginIdHint] = useState('');
+
+  const [nicknameVerified, setNicknameVerified] = useState(false);
+  const [verifiedNickname, setVerifiedNickname] = useState('');
+  const [nicknameHint, setNicknameHint] = useState('');
 
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [verifiedPhone, setVerifiedPhone] = useState('');
@@ -47,6 +57,7 @@ export default function COM005Screen() {
   const [marketing, setMarketing] = useState(false);
 
   const [checkingId, setCheckingId] = useState(false);
+  const [checkingNickname, setCheckingNickname] = useState(false);
   const [verifyingPhone, setVerifyingPhone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -59,37 +70,53 @@ export default function COM005Screen() {
 
   const canSubmit = useMemo(() => {
     return (
-      userId.trim().length > 0 &&
+      loginId.trim().length > 0 &&
+      nickname.trim().length > 0 &&
       password.length > 0 &&
       passwordConfirm.length > 0 &&
       email.trim().length > 0 &&
       phone.trim().length > 0 &&
-      userIdVerified &&
-      verifiedUserId === userId.trim() &&
+      birthDate.trim().length > 0 &&
+      loginIdVerified &&
+      verifiedLoginId === loginId.trim() &&
+      nicknameVerified &&
+      verifiedNickname === nickname.trim() &&
       phoneVerified &&
       verifiedPhone.replace(/\D/g, '') === phone.replace(/\D/g, '') &&
       serviceTerms &&
       privacyPolicy
     );
   }, [
-    userId,
+    loginId,
+    nickname,
     password,
     passwordConfirm,
     email,
     phone,
-    userIdVerified,
-    verifiedUserId,
+    birthDate,
+    loginIdVerified,
+    verifiedLoginId,
+    nicknameVerified,
+    verifiedNickname,
     phoneVerified,
     verifiedPhone,
     serviceTerms,
     privacyPolicy,
   ]);
 
-  const onUserIdChange = (value: string) => {
-    setUserId(value);
-    if (value.trim() !== verifiedUserId) {
-      setUserIdVerified(false);
-      setUserIdHint('');
+  const onLoginIdChange = (value: string) => {
+    setLoginId(value);
+    if (value.trim() !== verifiedLoginId) {
+      setLoginIdVerified(false);
+      setLoginIdHint('');
+    }
+  };
+
+  const onNicknameChange = (value: string) => {
+    setNickname(value);
+    if (value.trim() !== verifiedNickname) {
+      setNicknameVerified(false);
+      setNicknameHint('');
     }
   };
 
@@ -102,20 +129,37 @@ export default function COM005Screen() {
     }
   };
 
-  const handleCheckId = async () => {
+  const handleCheckLoginId = async () => {
     setCheckingId(true);
     try {
-      const result = await authSignupService.checkUserIdAvailability(userId);
-      setUserIdHint(result.message);
+      const result = await authSignupService.checkLoginIdAvailability(loginId);
+      setLoginIdHint(result.message);
       if (result.available) {
-        setUserIdVerified(true);
-        setVerifiedUserId(userId.trim());
+        setLoginIdVerified(true);
+        setVerifiedLoginId(loginId.trim());
       } else {
-        setUserIdVerified(false);
-        setVerifiedUserId('');
+        setLoginIdVerified(false);
+        setVerifiedLoginId('');
       }
     } finally {
       setCheckingId(false);
+    }
+  };
+
+  const handleCheckNickname = async () => {
+    setCheckingNickname(true);
+    try {
+      const result = await authSignupService.checkNicknameAvailability(nickname);
+      setNicknameHint(result.message);
+      if (result.available) {
+        setNicknameVerified(true);
+        setVerifiedNickname(nickname.trim());
+      } else {
+        setNicknameVerified(false);
+        setVerifiedNickname('');
+      }
+    } finally {
+      setCheckingNickname(false);
     }
   };
 
@@ -144,21 +188,46 @@ export default function COM005Screen() {
   };
 
   const handleSignUp = async () => {
-    if (!canSubmit || submitting) {
-      Alert.alert('안내', '필수 항목을 모두 입력·인증해 주세요.');
+    if (submitting) {
+      return;
+    }
+
+    const validation = validateSignUpForm({
+      loginId,
+      nickname,
+      password,
+      passwordConfirm,
+      email,
+      phone,
+      birthDate,
+      loginIdVerified,
+      verifiedLoginId,
+      nicknameVerified,
+      verifiedNickname,
+      phoneVerified,
+      verifiedPhone,
+      serviceTerms,
+      privacyPolicy,
+    });
+
+    if (!validation.ok) {
+      Alert.alert('회원가입', validation.message);
       return;
     }
 
     setSubmitting(true);
     try {
       const result = await authSignupService.signUp({
-        userId,
+        loginId,
+        nickname,
         password,
         passwordConfirm,
         email,
         phone,
+        birthDate,
         phoneVerified,
-        userIdVerified,
+        loginIdVerified,
+        nicknameVerified,
         agreements: { serviceTerms, privacyPolicy, marketing },
       });
 
@@ -167,18 +236,16 @@ export default function COM005Screen() {
         return;
       }
 
-      await authSessionService.saveSession({
-        accessToken: result.accessToken,
-        expiresAt: result.expiresAt,
-        userId: result.userId,
-      });
-
-      Alert.alert('회원가입 완료', '환영합니다! 메인 홈으로 이동할게요.', [
-        {
-          text: '확인',
-          onPress: () => router.replace('/home' as Href),
-        },
-      ]);
+      Alert.alert(
+        '회원가입 완료',
+        '가입이 완료되었어요. 아이디와 비밀번호로 로그인해 주세요.',
+        [
+          {
+            text: '로그인하기',
+            onPress: () => router.replace('/login' as Href),
+          },
+        ]
+      );
     } finally {
       setSubmitting(false);
     }
@@ -203,12 +270,12 @@ export default function COM005Screen() {
             서비스 이용을 위해 회원 정보를 입력해 주세요.
           </Text>
 
-          <Text style={styles.label}>아이디</Text>
+          <Text style={styles.label}>아이디 (로그인용)</Text>
           <View style={styles.row}>
             <TextInput
               style={[styles.input, styles.inputFlex]}
-              value={userId}
-              onChangeText={onUserIdChange}
+              value={loginId}
+              onChangeText={onLoginIdChange}
               placeholder="아이디를 입력해 주세요."
               placeholderTextColor={COLORS.textPlaceholder}
               autoCapitalize="none"
@@ -216,7 +283,7 @@ export default function COM005Screen() {
             />
             <Pressable
               style={styles.inlineBtn}
-              onPress={() => void handleCheckId()}
+              onPress={() => void handleCheckLoginId()}
               disabled={checkingId}
             >
               {checkingId ? (
@@ -226,14 +293,48 @@ export default function COM005Screen() {
               )}
             </Pressable>
           </View>
-          {userIdHint ? (
+          {loginIdHint ? (
             <Text
               style={[
                 styles.hint,
-                userIdVerified ? styles.hintOk : styles.hintErr,
+                loginIdVerified ? styles.hintOk : styles.hintErr,
               ]}
             >
-              {userIdHint}
+              {loginIdHint}
+            </Text>
+          ) : null}
+
+          <Text style={styles.label}>닉네임 (활동명)</Text>
+          <View style={styles.row}>
+            <TextInput
+              style={[styles.input, styles.inputFlex]}
+              value={nickname}
+              onChangeText={onNicknameChange}
+              placeholder="닉네임을 입력해 주세요."
+              placeholderTextColor={COLORS.textPlaceholder}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Pressable
+              style={styles.inlineBtn}
+              onPress={() => void handleCheckNickname()}
+              disabled={checkingNickname}
+            >
+              {checkingNickname ? (
+                <ActivityIndicator color={COLORS.primary} size="small" />
+              ) : (
+                <Text style={styles.inlineBtnText}>중복 확인</Text>
+              )}
+            </Pressable>
+          </View>
+          {nicknameHint ? (
+            <Text
+              style={[
+                styles.hint,
+                nicknameVerified ? styles.hintOk : styles.hintErr,
+              ]}
+            >
+              {nicknameHint}
             </Text>
           ) : null}
 
@@ -246,6 +347,7 @@ export default function COM005Screen() {
             placeholderTextColor={COLORS.textPlaceholder}
             secureTextEntry
           />
+          <Text style={styles.fieldHelp}>{passwordPolicyMessage()}</Text>
 
           <Text style={styles.label}>비밀번호 확인</Text>
           <TextInput
@@ -267,6 +369,9 @@ export default function COM005Screen() {
             keyboardType="email-address"
             autoCapitalize="none"
           />
+
+          <Text style={styles.label}>생년월일</Text>
+          <BirthDateSelect value={birthDate} onChange={setBirthDate} />
 
           <Text style={styles.label}>휴대폰 번호</Text>
           <View style={styles.row}>
@@ -367,7 +472,7 @@ export default function COM005Screen() {
               styles.submitBtn,
               canSubmit ? styles.submitActive : styles.submitDisabled,
             ]}
-            disabled={!canSubmit || submitting}
+            disabled={submitting}
             onPress={() => void handleSignUp()}
           >
             {submitting ? (
@@ -441,6 +546,13 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 8,
     marginTop: 6,
+  },
+  fieldHelp: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginBottom: 8,
+    marginTop: 2,
+    lineHeight: 17,
   },
   row: {
     flexDirection: 'row',

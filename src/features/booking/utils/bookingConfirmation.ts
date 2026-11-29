@@ -11,6 +11,7 @@ export function buildBookingConfirmation(
   return {
     sellerId: selection.sellerId,
     productId: selection.productId,
+    scheduleId: selection.scheduleId,
     date: selection.date,
     startTime: selection.startTime,
     endTime: selection.endTime,
@@ -28,6 +29,7 @@ export function confirmationToRouteParams(
   return {
     sellerId: confirmation.sellerId,
     productId: confirmation.productId,
+    scheduleId: confirmation.scheduleId ?? '',
     date: confirmation.date,
     startTime: confirmation.startTime,
     endTime: confirmation.endTime,
@@ -42,6 +44,7 @@ export function confirmationToRouteParams(
 export function routeParamsToSelection(params: {
   sellerId?: string;
   productId?: string;
+  scheduleId?: string;
   date?: string;
   startTime?: string;
   endTime?: string;
@@ -61,6 +64,7 @@ export function routeParamsToSelection(params: {
   return {
     sellerId: params.sellerId,
     productId: params.productId,
+    scheduleId: params.scheduleId || undefined,
     date: params.date,
     startTime: params.startTime,
     endTime: params.endTime,

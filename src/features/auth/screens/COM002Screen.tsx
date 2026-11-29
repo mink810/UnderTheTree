@@ -69,12 +69,6 @@ export default function COM002Screen() {
         return;
       }
 
-      await authSessionService.saveSession({
-        accessToken: result.accessToken,
-        expiresAt: result.expiresAt,
-        userId: result.userId,
-      });
-
       if (saveUserId) {
         await loginCredentialsService.persistSavedUserId(userId.trim());
       } else {
@@ -183,7 +177,7 @@ export default function COM002Screen() {
           {__DEV__ ? (
             <>
               <Text style={styles.devHint}>
-                개발용 계정: demo / demo1234
+                Supabase에 가입한 아이디로 로그인하세요.
               </Text>
               <Pressable
                 style={styles.clearSessionBtn}

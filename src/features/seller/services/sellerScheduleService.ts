@@ -1,5 +1,10 @@
+import { scheduleSupabaseService } from '@/features/booking/services/scheduleSupabaseService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import {
+  getMySellerProfileId,
+  isUuid,
+} from './sellerAuthService';
 import { SELLER_CATALOG_OWNER_ID } from './sellerProductCatalogService';
 import { SellerScheduleSlot, SellerSlotStatus } from '../types/seller-schedule.types';
 import { rangesOverlap } from '../utils/sellerScheduleTime';
@@ -26,20 +31,41 @@ async function writeAll(slots: SellerScheduleSlot[]): Promise<void> {
   await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
 }
 
+async function resolveSellerId(explicit?: string): Promise<string> {
+  if (explicit && isUuid(explicit)) {
+    return explicit;
+  }
+  const mine = await getMySellerProfileId();
+  if (mine) {
+    return mine;
+  }
+  return explicit ?? SELLER_CATALOG_OWNER_ID;
+}
+
+async function useSupabaseFor(sellerId: string): Promise<boolean> {
+  return isUuid(sellerId) && (await getMySellerProfileId()) === sellerId;
+}
+
 export const sellerScheduleService = {
   sellerId: SELLER_CATALOG_OWNER_ID,
 
-  async listSlots(sellerId = SELLER_CATALOG_OWNER_ID): Promise<SellerScheduleSlot[]> {
+  async listSlots(sellerId?: string): Promise<SellerScheduleSlot[]> {
+    const id = await resolveSellerId(sellerId);
+
+    if (isUuid(id) && (await getMySellerProfileId()) === id) {
+      return scheduleSupabaseService.listSchedulesForSeller(id);
+    }
+
     const all = await readAll();
-    return all.filter((s) => s.sellerId === sellerId);
+    return all.filter((s) => s.sellerId === id);
   },
 
   async listByDate(
     dateKey: string,
-    sellerId = SELLER_CATALOG_OWNER_ID
+    sellerId?: string
   ): Promise<SellerScheduleSlot[]> {
-    const all = await this.listSlots(sellerId);
-    return all
+    const list = await this.listSlots(sellerId);
+    return list
       .filter((s) => s.date === dateKey)
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
   },
@@ -50,9 +76,21 @@ export const sellerScheduleService = {
     endTime: string;
     productId: string;
   }): Promise<SellerScheduleSlot> {
+    const sellerId = await resolveSellerId();
+
+    if (await useSupabaseFor(sellerId)) {
+      const slot = await scheduleSupabaseService.insertOpenSchedule({
+        sellerId,
+        date: input.date,
+        startTime: input.startTime,
+        endTime: input.endTime,
+      });
+      return { ...slot, productId: input.productId };
+    }
+
     const all = await readAll();
     const sameDay = all.filter(
-      (s) => s.sellerId === SELLER_CATALOG_OWNER_ID && s.date === input.date
+      (s) => s.sellerId === sellerId && s.date === input.date
     );
     const overlap = sameDay.some((s) =>
       rangesOverlap(s.startTime, s.endTime, input.startTime, input.endTime)
@@ -64,7 +102,7 @@ export const sellerScheduleService = {
     const timestamp = nowIso();
     const slot: SellerScheduleSlot = {
       id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      sellerId: SELLER_CATALOG_OWNER_ID,
+      sellerId,
       date: input.date,
       startTime: input.startTime,
       endTime: input.endTime,
@@ -81,6 +119,27 @@ export const sellerScheduleService = {
     slotId: string,
     patch: { startTime: string; endTime: string; productId: string }
   ): Promise<void> {
+    const sellerId = await resolveSellerId();
+
+    if (isUuid(slotId) && (await useSupabaseFor(sellerId))) {
+      const slots = await scheduleSupabaseService.listSchedulesForSeller(
+        sellerId
+      );
+      const existing = slots.find((s) => s.id === slotId);
+      if (!existing) {
+        throw new Error('NOT_FOUND');
+      }
+      if (existing.status !== 'OPEN') {
+        throw new Error('NOT_EDITABLE');
+      }
+      await scheduleSupabaseService.updateOpenSchedule(slotId, {
+        date: existing.date,
+        startTime: patch.startTime,
+        endTime: patch.endTime,
+      });
+      return;
+    }
+
     const all = await readAll();
     const index = all.findIndex((s) => s.id === slotId);
     if (index < 0) {
@@ -113,6 +172,19 @@ export const sellerScheduleService = {
   },
 
   async setSlotStatus(slotId: string, status: SellerSlotStatus): Promise<void> {
+    const sellerId = await resolveSellerId();
+
+    if (isUuid(slotId) && (await useSupabaseFor(sellerId))) {
+      if (status === 'OPEN') {
+        await scheduleSupabaseService.setScheduleStatus(slotId, 'OPEN');
+      } else if (status === 'CLOSED') {
+        await scheduleSupabaseService.setScheduleStatus(slotId, 'CLOSED');
+      } else {
+        throw new Error('NOT_EDITABLE');
+      }
+      return;
+    }
+
     const all = await readAll();
     const index = all.findIndex((s) => s.id === slotId);
     if (index < 0) {
@@ -131,6 +203,13 @@ export const sellerScheduleService = {
   },
 
   async deleteSlot(slotId: string): Promise<void> {
+    const sellerId = await resolveSellerId();
+
+    if (isUuid(slotId) && (await useSupabaseFor(sellerId))) {
+      await scheduleSupabaseService.deleteSchedule(slotId);
+      return;
+    }
+
     const all = await readAll();
     const slot = all.find((s) => s.id === slotId);
     if (!slot) {
@@ -143,14 +222,16 @@ export const sellerScheduleService = {
   },
 
   async closeAllOpenOnDate(dateKey: string): Promise<number> {
+    const sellerId = await resolveSellerId();
+
+    if (await useSupabaseFor(sellerId)) {
+      return scheduleSupabaseService.closeAllOpenOnDate(sellerId, dateKey);
+    }
+
     const all = await readAll();
     let count = 0;
     const next = all.map((s) => {
-      if (
-        s.sellerId === SELLER_CATALOG_OWNER_ID &&
-        s.date === dateKey &&
-        s.status === 'OPEN'
-      ) {
+      if (s.sellerId === sellerId && s.date === dateKey && s.status === 'OPEN') {
         count += 1;
         return { ...s, status: 'CLOSED' as const, updatedAt: nowIso() };
       }

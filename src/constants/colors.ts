@@ -5,37 +5,41 @@
  * 앱 전체 화면에 즉시 일괄 적용됩니다.
  */
 export const COLORS = {
-  // 메인 포인트 컬러
-  primary: '#E47778',
-  primaryDark: '#D87575',
-  primaryLight: '#FFF0EF',
-  primaryLighter: '#FFF7F5',
+  // 메인 포인트 컬러 (라벤더 + 피치)
+  primary: '#C4B5FD',
+  primaryDark: '#A78BFA',
+  primaryLight: '#EDE9FE',
+  primaryLighter: '#F5F3FF',
+
+  // 서브 포인트 (피치)
+  secondary: '#FDBA74',
+  secondarySoft: '#FED7AA',
 
   // 배경 및 카드(Surface)
-  background: '#FFFDFC',
+  background: '#FAF5FF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F7F4F3',
-  surfaceAlt: '#F5F2F1',
-  surfaceGray: '#F1ECEB',
+  surfaceMuted: '#F5F3FF',
+  surfaceAlt: '#FEF3E2',
+  surfaceGray: '#F3F0F7',
 
   // 텍스트 컬러
-  text: '#292323',
-  textSecondary: '#555555',
-  textMuted: '#888888',
-  textSubtle: '#999999',
-  textPlaceholder: '#AAAAAA',
+  text: '#1F2937',
+  textSecondary: '#6B7280',
+  textMuted: '#9CA3AF',
+  textSubtle: '#A1A1AA',
+  textPlaceholder: '#D1D5DB',
 
   // 테두리 및 구분선
-  border: '#F0ECEB',
-  borderLight: '#F3EFEF',
-  borderDark: '#EAE5E3',
+  border: '#E9D5FF',
+  borderLight: '#F3E8FF',
+  borderDark: '#DDD6FE',
 
   // 상태 및 포인트
   white: '#FFFFFF',
   black: '#000000',
   success: '#46956B',
   successBg: '#EFF8F2',
-  star: '#E6A04D',
+  star: '#F59E0B',
   badgeDark: '#777777',
 } as const;
 

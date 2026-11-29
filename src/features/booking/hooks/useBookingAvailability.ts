@@ -4,6 +4,7 @@ import { AvailableSlot } from '../types/availability.types';
 import {
   buildTimeSlotOptions,
   dateHasBookableSlot,
+  findScheduleIdForStartTime,
 } from '../utils/availabilityRules';
 import { formatDateKey, startOfDay } from '../utils/time';
 
@@ -87,9 +88,16 @@ export function useBookingAvailability(
     [slotsByDate, durationMinutes]
   );
 
+  const resolveScheduleId = useCallback(
+    (dateKey: string, startTime: string) =>
+      findScheduleIdForStartTime(slotsByDate.get(dateKey) ?? [], startTime),
+    [slotsByDate]
+  );
+
   return {
     loading,
     isDateSelectable,
     getTimeOptions,
+    resolveScheduleId,
   };
 }

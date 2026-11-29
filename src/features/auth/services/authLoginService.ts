@@ -1,11 +1,10 @@
-import { MOCK_MEMBERS } from '../data/loginUsers.mock';
+import { supabase } from '@/services/supabase';
+
 import { LoginFailure, LoginResult } from '../types/login.types';
 
-import { memberRegistryService } from './memberRegistryService';
+import { fetchProfileByAuthId } from './authUserProfileService';
 
-const SIMULATE_NETWORK_ERROR = false;
 const MAX_CONSECUTIVE_FAILURES = 5;
-
 let consecutiveFailures = 0;
 
 function failure(
@@ -15,13 +14,24 @@ function failure(
   return { ok: false, code, message };
 }
 
+function mapAuthErrorMessage(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid login credentials')) {
+    return '아이디 또는 비밀번호가 일치하지 않아요.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return '이메일 인증을 완료한 뒤 다시 로그인해 주세요.';
+  }
+  return '로그인에 실패했어요. 잠시 후 다시 시도해 주세요.';
+}
+
 export const authLoginService = {
   resetFailureCount(): void {
     consecutiveFailures = 0;
   },
 
-  async signIn(userId: string, password: string): Promise<LoginResult> {
-    const id = userId.trim();
+  async signIn(loginId: string, password: string): Promise<LoginResult> {
+    const id = loginId.trim();
     const pw = password;
 
     if (!id) {
@@ -38,22 +48,19 @@ export const authLoginService = {
       );
     }
 
-    if (SIMULATE_NETWORK_ERROR) {
+    const { data: email, error: rpcError } = await supabase.rpc(
+      'get_email_by_login_id',
+      { p_login_id: id }
+    );
+
+    if (rpcError) {
       return failure(
         'NETWORK_ERROR',
-        '네트워크에 연결할 수 없어요. 연결 상태를 확인한 뒤 다시 시도해 주세요.'
+        '서버에 연결하지 못했어요. 네트워크를 확인해 주세요.'
       );
     }
 
-    await new Promise((r) => setTimeout(r, 400));
-
-    const mockMember = MOCK_MEMBERS.find(
-      (m) => m.userId.toLowerCase() === id.toLowerCase()
-    );
-    const registered = await memberRegistryService.findForLogin(id, pw);
-    const member = mockMember ?? registered;
-
-    if (!member || member.password !== pw) {
+    if (!email || typeof email !== 'string') {
       consecutiveFailures += 1;
       return failure(
         'INVALID_CREDENTIALS',
@@ -61,31 +68,53 @@ export const authLoginService = {
       );
     }
 
-    if (member.status === 'withdrawn') {
+    const { data: authData, error: signInError } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password: pw,
+      });
+
+    if (signInError || !authData.session) {
       consecutiveFailures += 1;
       return failure(
-        'WITHDRAWN',
-        '탈퇴한 회원은 로그인할 수 없어요.'
+        'INVALID_CREDENTIALS',
+        mapAuthErrorMessage(signInError?.message ?? '')
       );
     }
 
-    if (member.status === 'suspended') {
+    const profile = await fetchProfileByAuthId(authData.user.id);
+
+    if (!profile) {
+      await supabase.auth.signOut();
       consecutiveFailures += 1;
-      const reason =
-        'suspendReason' in member && member.suspendReason
-          ? member.suspendReason
-          : '이용이 정지된 계정이에요. 고객센터로 문의해 주세요.';
-      return failure('SUSPENDED', reason);
+      return failure(
+        'INVALID_CREDENTIALS',
+        '회원 정보를 찾을 수 없어요. 고객센터로 문의해 주세요.'
+      );
+    }
+
+    if (profile.account_status === 'WITHDRAWN') {
+      await supabase.auth.signOut();
+      consecutiveFailures += 1;
+      return failure('WITHDRAWN', '탈퇴한 회원은 로그인할 수 없어요.');
+    }
+
+    if (profile.account_status === 'SUSPENDED') {
+      await supabase.auth.signOut();
+      consecutiveFailures += 1;
+      return failure(
+        'SUSPENDED',
+        '이용이 정지된 계정이에요. 고객센터로 문의해 주세요.'
+      );
     }
 
     consecutiveFailures = 0;
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 14);
+    const expiresAt = new Date(authData.session.expires_at! * 1000);
 
     return {
       ok: true,
-      userId: member.userId,
-      accessToken: `mock-${member.userId}-${Date.now()}`,
+      userId: profile.login_id,
+      accessToken: authData.session.access_token,
       expiresAt: expiresAt.toISOString(),
     };
   },

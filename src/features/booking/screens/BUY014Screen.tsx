@@ -11,7 +11,6 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { MOCK_SELLER_AREA } from '@/features/booking/data/sellerProduct.mock';
 import { sellerProductService } from '@/features/booking/services/sellerProductService';
 import { SellerProduct } from '@/features/booking/types/seller-product.types';
 import {
@@ -88,7 +87,7 @@ export default function BUY014Screen() {
   }
 
   const routePayload = bookingCompleteToRouteParams(booking);
-  const areaLabel = MOCK_SELLER_AREA[seller.id] ?? seller.region;
+  const areaLabel = seller.region;
 
   const openDetail = () => {
     router.push({

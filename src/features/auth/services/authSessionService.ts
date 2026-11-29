@@ -1,27 +1,13 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '@/services/supabase';
 
-import { AuthSession, AuthSessionStatus } from '../types/authSession.types';
+import { AuthSessionStatus } from '../types/authSession.types';
 
-const STORAGE_KEY = '@my-date-app/auth/session';
-
-async function readSession(): Promise<AuthSession | null> {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return null;
-    }
-    return JSON.parse(raw) as AuthSession;
-  } catch {
-    return null;
-  }
-}
-
-function sessionStatus(session: AuthSession | null, now = new Date()): AuthSessionStatus {
-  if (!session?.accessToken?.trim() || !session.userId?.trim()) {
+function statusFromExpiresAt(expiresAt?: number | null): AuthSessionStatus {
+  if (!expiresAt) {
     return 'none';
   }
-  const expiresAt = new Date(session.expiresAt);
-  if (Number.isNaN(expiresAt.getTime()) || expiresAt <= now) {
+  const expiresMs = expiresAt * 1000;
+  if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) {
     return 'expired';
   }
   return 'valid';
@@ -29,50 +15,54 @@ function sessionStatus(session: AuthSession | null, now = new Date()): AuthSessi
 
 export const authSessionService = {
   async warmUp(): Promise<void> {
-    await AsyncStorage.getItem(STORAGE_KEY);
+    await supabase.auth.getSession();
   },
 
   async getSessionStatus(): Promise<AuthSessionStatus> {
-    const session = await readSession();
-    return sessionStatus(session);
+    const { data } = await supabase.auth.getSession();
+    const session = data.session;
+    if (!session?.access_token) {
+      return 'none';
+    }
+    return statusFromExpiresAt(session.expires_at);
   },
 
   async isLoggedIn(): Promise<boolean> {
     return (await this.getSessionStatus()) === 'valid';
   },
 
-  /** 만료·형식 오류 세션 제거 (스플래시 직전 호출) */
   async clearInvalidSessions(): Promise<void> {
-    const session = await readSession();
+    const { data } = await supabase.auth.getSession();
+    const session = data.session;
     if (!session) {
       return;
     }
-    if (sessionStatus(session) !== 'valid') {
-      await AsyncStorage.removeItem(STORAGE_KEY);
+    if (statusFromExpiresAt(session.expires_at) !== 'valid') {
+      await supabase.auth.signOut();
     }
   },
 
-  /** @deprecated clearInvalidSessions 사용 */
   async clearExpiredSession(): Promise<void> {
     await this.clearInvalidSessions();
   },
 
-  async saveSession(session: AuthSession): Promise<void> {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  /** Supabase가 세션을 관리합니다. 호출은 no-op에 가깝습니다. */
+  async saveSession(): Promise<void> {
+    await supabase.auth.getSession();
   },
 
   async signOut(): Promise<void> {
-    await AsyncStorage.removeItem(STORAGE_KEY);
+    await supabase.auth.signOut();
   },
 
-  /** 개발·체험용 임시 로그인 */
+  /** 개발·테스트: Mock 세션 없음 — 로그인 화면에서 실제 계정 사용 */
   async signInDemo(): Promise<void> {
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 14);
-    await this.saveSession({
-      accessToken: `demo-${Date.now()}`,
-      expiresAt: expiresAt.toISOString(),
-      userId: 'demo',
+    const { error } = await supabase.auth.signInWithPassword({
+      email: 'demo@example.com',
+      password: 'demo1234',
     });
+    if (error) {
+      throw error;
+    }
   },
 };

@@ -15,7 +15,6 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import ProductSelectCard from '@/features/booking/components/ProductSelectCard';
-import { MOCK_SELLER_AREA } from '@/features/booking/data/sellerProduct.mock';
 import { useSellerProducts } from '@/features/booking/hooks/useSellerProducts';
 import { sellerService } from '@/features/seller/services/sellerService';
 import { Seller } from '@/features/seller/types/seller.types';
@@ -115,7 +114,7 @@ export default function BUY007Screen() {
   }
 
   const areaLabel =
-    MOCK_SELLER_AREA[seller.id] ?? `${seller.region}`;
+    seller.region;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>

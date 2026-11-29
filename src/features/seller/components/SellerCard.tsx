@@ -22,9 +22,10 @@ export default function SellerCard({
   onToggleFavorite,
   onPress,
 }: Props) {
-  const lowestPrice = Math.min(
-    ...seller.products.map((product) => product.price)
-  );
+  const lowestPrice =
+    seller.products.length > 0
+      ? Math.min(...seller.products.map((product) => product.price))
+      : null;
 
   return (
     <Pressable style={styles.card} onPress={onPress}>
@@ -57,22 +58,35 @@ export default function SellerCard({
       <View style={styles.info}>
         <View style={styles.nameRow}>
           <Text style={styles.nickname}>{seller.nickname}</Text>
-          <Text style={styles.age}>{seller.age}세</Text>
+          {seller.age > 0 ? (
+            <Text style={styles.age}>{seller.age}세</Text>
+          ) : null}
         </View>
 
         <Text style={styles.region}>{seller.region}</Text>
 
-        <Text style={styles.product} numberOfLines={1}>
-          {seller.products[0]?.name}
-        </Text>
+        {seller.products.length > 0 ? (
+          <>
+            <Text style={styles.product} numberOfLines={1}>
+              {seller.products[0].name}
+            </Text>
+            <Text style={styles.price}>
+              {lowestPrice!.toLocaleString('ko-KR')}원~
+            </Text>
+          </>
+        ) : (
+          <Text style={styles.product} numberOfLines={1}>
+            상품 준비 중
+          </Text>
+        )}
 
-        <Text style={styles.price}>
-          {lowestPrice.toLocaleString('ko-KR')}원~
-        </Text>
-
-        <Text style={styles.rating}>
-          ★ {seller.rating.toFixed(1)} · 리뷰 {seller.reviewCount}
-        </Text>
+        {seller.reviewCount > 0 ? (
+          <Text style={styles.rating}>
+            ★ {seller.rating.toFixed(1)} · 리뷰 {seller.reviewCount}
+          </Text>
+        ) : (
+          <Text style={styles.rating}>리뷰 없음</Text>
+        )}
       </View>
     </Pressable>
   );

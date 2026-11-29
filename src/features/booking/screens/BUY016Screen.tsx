@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,7 +12,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { bookingService } from '@/features/booking/services/bookingService';
+import {
+  reservationHistoryService,
+  reservationStatusLabel,
+} from '@/features/booking/services/reservationHistoryService';
 import { Booking } from '@/features/booking/types/booking.types';
+import { ReservationHistoryItem } from '@/features/booking/types/reservationHistoryRow.types';
+import { isUuid } from '@/features/seller/services/sellerAuthService';
 import {
   getStatusBadgeLabel,
   getStatusSectionLabel,
@@ -24,6 +31,7 @@ export default function BUY016Screen() {
   const router = useRouter();
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [history, setHistory] = useState<ReservationHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -34,18 +42,26 @@ export default function BUY016Screen() {
       return;
     }
 
-    bookingService
-      .getBookingById(bookingId)
-      .then((data) => {
+    void (async () => {
+      const data = await bookingService.getBookingById(bookingId);
+      if (!mounted) {
+        return;
+      }
+      setBooking(data ?? null);
+
+      if (data && isUuid(bookingId)) {
+        const items = await reservationHistoryService.listByReservationId(
+          bookingId
+        );
         if (mounted) {
-          setBooking(data ?? null);
+          setHistory(items);
         }
-      })
-      .finally(() => {
-        if (mounted) {
-          setLoading(false);
-        }
-      });
+      }
+
+      if (mounted) {
+        setLoading(false);
+      }
+    })();
 
     return () => {
       mounted = false;
@@ -81,7 +97,7 @@ export default function BUY016Screen() {
         <View style={styles.back} />
       </View>
 
-      <View style={styles.body}>
+      <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         <View style={styles.card}>
           <Text style={styles.section}>{getStatusSectionLabel(booking.status)}</Text>
           <Text style={styles.badge}>{getStatusBadgeLabel(booking)}</Text>
@@ -95,7 +111,8 @@ export default function BUY016Screen() {
             <View style={styles.info}>
               <Text style={styles.product}>{booking.productName}</Text>
               <Text style={styles.seller}>
-                {booking.sellerNickname} · {booking.sellerAge}세
+                {booking.sellerNickname}
+                {booking.sellerAge > 0 ? ` · ${booking.sellerAge}세` : null}
               </Text>
             </View>
           </View>
@@ -117,7 +134,32 @@ export default function BUY016Screen() {
             </Text>
           </View>
         </View>
-      </View>
+
+        {history.length > 0 ? (
+          <View style={[styles.card, styles.historyCard]}>
+            <Text style={styles.historyTitle}>상태 변경 이력</Text>
+            {history.map((item, index) => (
+              <View key={item.id} style={styles.historyRow}>
+                <Text style={styles.historyStep}>
+                  {item.previousStatus
+                    ? `${reservationStatusLabel(item.previousStatus)} → `
+                    : ''}
+                  {reservationStatusLabel(item.newStatus)}
+                </Text>
+                <Text style={styles.historyTime}>
+                  {new Date(item.changedAt).toLocaleString('ko-KR')}
+                </Text>
+                {item.reason ? (
+                  <Text style={styles.historyReason}>{item.reason}</Text>
+                ) : null}
+                {index < history.length - 1 ? (
+                  <View style={styles.historyDivider} />
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -170,7 +212,11 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
+  },
+  bodyContent: {
     padding: 20,
+    paddingBottom: 32,
+    gap: 16,
   },
   card: {
     backgroundColor: COLORS.surface,
@@ -239,5 +285,37 @@ const styles = StyleSheet.create({
   priceBold: {
     fontWeight: '900',
     fontSize: 16,
+  },
+  historyCard: {
+    marginTop: 0,
+  },
+  historyTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: 12,
+  },
+  historyRow: {
+    paddingVertical: 6,
+  },
+  historyStep: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  historyTime: {
+    marginTop: 4,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  historyReason: {
+    marginTop: 4,
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  historyDivider: {
+    height: 1,
+    backgroundColor: COLORS.borderLight,
+    marginTop: 10,
   },
 });

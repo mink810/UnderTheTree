@@ -16,7 +16,8 @@ export function useDiscovery(sellers: Seller[]) {
         selectedRegion === '전체' || seller.region === selectedRegion;
 
       const ageMatch =
-        seller.age >= minAge && seller.age <= maxAge;
+        seller.age === 0 ||
+        (seller.age >= minAge && seller.age <= maxAge);
 
       const keywordMatch =
         !keyword.trim() ||

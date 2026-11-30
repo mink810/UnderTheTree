@@ -1,3 +1,5 @@
+> **현재 권장 방식:** [supabase-auth-signup-trigger.sql](./supabase-auth-signup-trigger.sql) — 가입 트리거가 `public.users`의 필수값을 모두 metadata에서 채우고, 실패하면 가입 전체가 롤백됩니다. 아래 "트리거 제거" 안내는 예전 템플릿 트리거용입니다.
+
 # 회원가입 Auth DB 오류: `current transaction is aborted…`
 
 ## 의미

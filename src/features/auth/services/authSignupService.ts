@@ -3,7 +3,10 @@ import type { AuthError } from '@supabase/supabase-js';
 import { AUTH_EMAIL_CONFIRMATION_ENABLED } from '@/constants/authConfig';
 import { supabase } from '@/services/supabase';
 
-import { upsertPublicUserProfile } from './authUserProfileService';
+import {
+  fetchProfileByAuthId,
+  upsertPublicUserProfile,
+} from './authUserProfileService';
 
 import {
   SignUpErrorCode,
@@ -56,15 +59,31 @@ function mapSignUpAuthError(error: AuthError): string {
   ) {
     return '앱과 Supabase 연결 키가 맞지 않아요. `src/services/supabase.ts`의 anon(또는 publishable) 키를 확인해 주세요.';
   }
+  // 가입 트리거의 unique 위반 (중복확인 이후 다른 사람이 먼저 가입) — 가입 전체 롤백됨
+  if (code === '23505' || lower.includes('duplicate key')) {
+    if (lower.includes('login_id')) {
+      return '이미 사용 중인 아이디예요. 아이디 중복 확인을 다시 해 주세요.';
+    }
+    if (lower.includes('nickname')) {
+      return '이미 사용 중인 닉네임이에요. 닉네임 중복 확인을 다시 해 주세요.';
+    }
+    if (lower.includes('phone')) {
+      return '이미 가입된 휴대폰 번호예요.';
+    }
+    return '이미 사용 중인 정보가 있어요. 중복 확인을 다시 해 주세요.';
+  }
   if (
     lower.includes('database error') ||
     lower.includes('trigger') ||
     lower.includes('transaction is aborted')
   ) {
-    return (
-      '가입 중 DB 트리거 오류예요. Supabase SQL Editor에서 auth.users 트리거(handle_new_user 등)를 확인·제거한 뒤 다시 시도해 주세요.\n\n' +
-      '자세한 원인: docs/supabase-auth-signup-db-error.md · Postgres Logs에서 가입 시각의 첫 에러 메시지를 보세요.'
-    );
+    // 가입 트리거의 users insert 실패 → 가입 전체가 롤백됨 (반쪽 계정 없음)
+    // 중복확인 이후 다른 사람이 같은 아이디·닉네임·휴대폰으로 먼저 가입한 경우가 대부분
+    const base =
+      '가입 정보를 저장하지 못했어요. 아이디·닉네임·휴대폰 번호 중복 확인을 다시 해 주세요.';
+    return __DEV__
+      ? `${base}\n\n(개발) ${message}\nSupabase Logs → Postgres에서 가입 시각의 에러를 확인하세요.`
+      : base;
   }
 
   if (__DEV__ && message) {
@@ -274,22 +293,28 @@ export const authSignupService = {
       );
     }
 
-    const profileWrite = await upsertPublicUserProfile({
-      user_id: authData.user.id,
-      login_id: loginId,
-      nickname,
-      email,
-      phone_number: phone,
-      birth_date: birthDate,
-      marketing_opt_in: payload.agreements.marketing,
-      role: 'BUYER',
-      account_status: 'ACTIVE',
-    });
+    // 정상: DB 트리거(on_auth_user_created_profile)가 가입과 같은 트랜잭션에서 users 행 생성
+    // 대비: 트리거 SQL(docs/supabase-auth-signup-trigger.sql) 실행 전이면 앱에서 직접 저장
+    const createdByTrigger = await fetchProfileByAuthId(authData.user.id);
 
-    if (!profileWrite.ok) {
-      console.warn('[authSignupService.signUp] users.upsert', profileWrite.message);
-      await supabase.auth.signOut();
-      return fail('SERVER_ERROR', profileWrite.message);
+    if (!createdByTrigger) {
+      const profileWrite = await upsertPublicUserProfile({
+        user_id: authData.user.id,
+        login_id: loginId,
+        nickname,
+        email,
+        phone_number: phone,
+        birth_date: birthDate,
+        marketing_opt_in: payload.agreements.marketing,
+        role: 'BUYER',
+        account_status: 'ACTIVE',
+      });
+
+      if (!profileWrite.ok) {
+        console.warn('[authSignupService.signUp] users.upsert', profileWrite.message);
+        await supabase.auth.signOut();
+        return fail('SERVER_ERROR', profileWrite.message);
+      }
     }
 
     await supabase.auth.signOut();

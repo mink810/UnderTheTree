@@ -1,3 +1,7 @@
+-- ⚠️ 더 이상 권장하지 않음: 대신 docs/supabase-auth-signup-trigger.sql 을 실행하세요.
+--    (가입과 users 행 생성을 한 트랜잭션으로 묶어 반쪽 계정을 막는 트리거)
+--    아래 스크립트는 on_auth_user_created_profile 트리거는 지우지 않습니다.
+
 -- 가입 실패: null value in column "birth_date" of relation "users"
 -- 원인: auth.users INSERT 트리거가 public.users에 birth_date 없이 넣음
 --

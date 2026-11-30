@@ -22,14 +22,9 @@ export function validateSellerProfileEdit(
 
   const name = profile.name.trim();
   if (!name) {
-    errors.name = '이름을 입력해 주세요.';
-  }
-
-  const age = profile.age.trim();
-  if (!age) {
-    errors.age = '나이를 입력해 주세요.';
-  } else if (!/^\d{1,2}$/.test(age) || Number(age) < 19 || Number(age) > 99) {
-    errors.age = '올바른 나이(19~99)를 입력해 주세요.';
+    errors.name = '활동명을 입력해 주세요.';
+  } else if (name.length > 20) {
+    errors.name = '활동명은 20자 이내로 입력해 주세요.';
   }
 
   if (!profile.region.trim()) {
@@ -39,6 +34,10 @@ export function validateSellerProfileEdit(
   const height = profile.heightCm.trim();
   if (height && (!/^\d{2,3}$/.test(height) || Number(height) < 100 || Number(height) > 250)) {
     errors.heightCm = '키는 100~250cm 사이로 입력해 주세요.';
+  }
+
+  if (profile.favoriteThings.trim().length > 100) {
+    errors.favoriteThings = '좋아하는 것은 100자 이내로 입력해 주세요.';
   }
 
   const intro = profile.introduction.trim();

@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +11,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
 import {
   PROFILE_MAX_IMAGE_BYTES,
@@ -30,16 +31,18 @@ export default function SellerProfilePhotoEditor({
   onChange,
   error,
 }: Props) {
+  const [actionUri, setActionUri] = useState<string | null>(null);
+
   const addPhotos = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('권한 필요', '사진을 추가하려면 갤러리 접근 권한이 필요해요.');
+      appAlert('권한 필요', '사진을 추가하려면 갤러리 접근 권한이 필요해요.');
       return;
     }
 
     const remaining = PROFILE_MAX_PHOTOS - photos.length;
     if (remaining <= 0) {
-      Alert.alert('안내', `사진은 최대 ${PROFILE_MAX_PHOTOS}장까지 등록할 수 있어요.`);
+      appAlert('안내', `사진은 최대 ${PROFILE_MAX_PHOTOS}장까지 등록할 수 있어요.`);
       return;
     }
 
@@ -58,13 +61,13 @@ export default function SellerProfilePhotoEditor({
       (a) => a.fileSize != null && a.fileSize > PROFILE_MAX_IMAGE_BYTES
     );
     if (oversized.length > 0) {
-      Alert.alert('용량 초과', '5MB 이하의 사진만 등록할 수 있어요.');
+      appAlert('용량 초과', '5MB 이하의 사진만 등록할 수 있어요.');
       return;
     }
 
     const picked = result.assets.map((a) => a.uri);
     const nextPhotos = [...photos, ...picked].slice(0, PROFILE_MAX_PHOTOS);
-  let nextMain = mainPhotoUri;
+    let nextMain = mainPhotoUri;
     if (!nextMain && nextPhotos.length > 0) {
       nextMain = nextPhotos[0];
     }
@@ -76,7 +79,7 @@ export default function SellerProfilePhotoEditor({
   };
 
   const removePhoto = (uri: string) => {
-    Alert.alert('사진 삭제', '이 사진을 삭제할까요?', [
+    appAlert('사진 삭제', '이 사진을 삭제할까요?', [
       { text: '취소', style: 'cancel' },
       {
         text: '삭제',
@@ -108,28 +111,15 @@ export default function SellerProfilePhotoEditor({
   };
 
   const openPhotoActions = (uri: string) => {
-    const index = photos.indexOf(uri);
-    const actions: {
-      text: string;
-      onPress?: () => void;
-      style?: 'cancel' | 'destructive';
-    }[] = [
-      { text: '메인 사진으로 지정', onPress: () => setMain(uri) },
-    ];
-    if (index > 0) {
-      actions.push({ text: '앞으로 이동', onPress: () => reorderPhoto(uri, 'left') });
-    }
-    if (index < photos.length - 1) {
-      actions.push({ text: '뒤로 이동', onPress: () => reorderPhoto(uri, 'right') });
-    }
-    actions.push({
-      text: '삭제',
-      style: 'destructive',
-      onPress: () => removePhoto(uri),
-    });
-    actions.push({ text: '닫기', style: 'cancel' });
-    Alert.alert('프로필 사진', undefined, actions);
+    setActionUri(uri);
   };
+
+  const runAction = (action: () => void) => {
+    setActionUri(null);
+    action();
+  };
+
+  const actionIndex = actionUri ? photos.indexOf(actionUri) : -1;
 
   return (
     <View style={styles.wrap}>
@@ -169,6 +159,53 @@ export default function SellerProfilePhotoEditor({
         사진을 여러 장 등록할 수 있으며, 메인 사진을 선택할 수 있습니다.
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <Modal
+        visible={actionUri !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionUri(null)}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={() => setActionUri(null)} />
+        <View style={styles.sheet}>
+          <Text style={styles.sheetTitle}>프로필 사진</Text>
+          {actionUri && actionUri !== mainPhotoUri ? (
+            <Pressable
+              style={styles.sheetRow}
+              onPress={() => runAction(() => setMain(actionUri))}
+            >
+              <Text style={styles.sheetRowText}>메인 사진으로 지정</Text>
+            </Pressable>
+          ) : null}
+          {actionUri && actionIndex > 0 ? (
+            <Pressable
+              style={styles.sheetRow}
+              onPress={() => runAction(() => reorderPhoto(actionUri, 'left'))}
+            >
+              <Text style={styles.sheetRowText}>앞으로 이동</Text>
+            </Pressable>
+          ) : null}
+          {actionUri && actionIndex >= 0 && actionIndex < photos.length - 1 ? (
+            <Pressable
+              style={styles.sheetRow}
+              onPress={() => runAction(() => reorderPhoto(actionUri, 'right'))}
+            >
+              <Text style={styles.sheetRowText}>뒤로 이동</Text>
+            </Pressable>
+          ) : null}
+          {actionUri ? (
+            <Pressable
+              style={styles.sheetRow}
+              onPress={() => runAction(() => removePhoto(actionUri))}
+            >
+              <Text style={[styles.sheetRowText, styles.sheetDanger]}>삭제</Text>
+            </Pressable>
+          ) : null}
+          <Pressable style={styles.sheetRow} onPress={() => setActionUri(null)}>
+            <Text style={[styles.sheetRowText, styles.sheetCancel]}>닫기</Text>
+          </Pressable>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -227,4 +264,23 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   error: { marginTop: 8, fontSize: 12, color: COLORS.primary, fontWeight: '600' },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  sheetTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    textAlign: 'center',
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  sheetRow: { paddingVertical: 14, paddingHorizontal: 24 },
+  sheetRowText: { fontSize: 15, color: COLORS.text, textAlign: 'center' },
+  sheetDanger: { color: COLORS.primary, fontWeight: '700' },
+  sheetCancel: { color: COLORS.textMuted },
 });

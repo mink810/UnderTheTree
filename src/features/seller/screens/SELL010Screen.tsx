@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -17,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 import { SELLER_REGION_OPTIONS } from '@/features/seller-onboarding/data/sellerOnboarding.mock';
 
 import SellerProfileMbtiGrid from '../components/SellerProfileMbtiGrid';
@@ -29,6 +29,7 @@ export default function SELL010Screen() {
   const router = useRouter();
   const {
     loading,
+    loadError,
     saving,
     profile,
     updateProfile,
@@ -41,39 +42,61 @@ export default function SELL010Screen() {
   const [regionModalVisible, setRegionModalVisible] = useState(false);
   const [attemptedSave, setAttemptedSave] = useState(false);
 
+  // 주소로 바로 들어온 경우 돌아갈 화면이 없으므로 내 프로필로 이동
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/seller/profile');
+    }
+  };
+
   const handleCancel = () => {
     if (isDirty) {
-      Alert.alert('변경 취소', '변경 내용을 버리고 나갈까요?', [
+      appAlert('변경 취소', '변경 내용을 버리고 나갈까요?', [
         { text: '계속 수정', style: 'cancel' },
         {
           text: '나가기',
           style: 'destructive',
           onPress: () => {
             resetToInitial();
-            router.back();
+            goBack();
           },
         },
       ]);
       return;
     }
-    router.back();
+    goBack();
   };
 
   const handleSave = async () => {
     setAttemptedSave(true);
     if (!canSave) {
-      Alert.alert('입력 확인', '필수 항목과 메인 사진을 확인해 주세요.');
+      appAlert('입력 확인', '필수 항목과 메인 사진을 확인해 주세요.');
       return;
     }
-    const ok = await save();
-    if (ok) {
-      Alert.alert('저장 완료', '프로필이 저장되었어요.', [
-        { text: '확인', onPress: () => router.back() },
+    const result = await save();
+    if (result.ok) {
+      appAlert('저장 완료', '프로필이 저장되었어요.', [
+        { text: '확인', onPress: () => goBack() },
       ]);
     } else {
-      Alert.alert('저장 실패', '잠시 후 다시 시도해 주세요. 기존 정보는 유지됩니다.');
+      appAlert('저장 실패', result.message);
     }
   };
+
+  if (!loading && (loadError || !profile)) {
+    return (
+      <SafeAreaView style={styles.loadingWrap}>
+        <Text style={styles.loadErrorText}>
+          {loadError ?? '프로필을 불러오지 못했어요.'}
+        </Text>
+        <Pressable onPress={() => goBack()} style={styles.cancelBtn}>
+          <Text style={styles.cancelText}>돌아가기</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
 
   if (loading || !profile) {
     return (
@@ -85,6 +108,7 @@ export default function SELL010Screen() {
 
   const showError = (key: keyof typeof fieldErrors) =>
     attemptedSave ? fieldErrors[key] : undefined;
+  const nameLocked = !!profile.nameChangeAvailableAt;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -124,35 +148,35 @@ export default function SELL010Screen() {
 
           <View style={styles.field}>
             <Text style={styles.label}>
-              이름 <Text style={styles.required}>*</Text>
+              활동명 <Text style={styles.required}>*</Text>
             </Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, nameLocked && styles.inputReadOnly]}
               value={profile.name}
               onChangeText={(name) => updateProfile({ name })}
-              placeholder="이름"
+              editable={!nameLocked}
+              maxLength={20}
+              placeholder="구매자에게 보이는 이름"
               placeholderTextColor={COLORS.textPlaceholder}
             />
+            <Text style={styles.hint}>
+              {nameLocked
+                ? `${profile.nameChangeAvailableAt}부터 다시 변경할 수 있어요.`
+                : '활동명은 30일에 한 번만 바꿀 수 있어요.'}
+            </Text>
             {showError('name') ? (
               <Text style={styles.error}>{fieldErrors.name}</Text>
             ) : null}
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>
-              나이 <Text style={styles.required}>*</Text>
-            </Text>
-            <TextInput
-              style={styles.input}
-              value={profile.age}
-              onChangeText={(age) => updateProfile({ age })}
-              placeholder="나이"
-              keyboardType="number-pad"
-              placeholderTextColor={COLORS.textPlaceholder}
-            />
-            {showError('age') ? (
-              <Text style={styles.error}>{fieldErrors.age}</Text>
-            ) : null}
+            <Text style={styles.label}>나이</Text>
+            <View style={[styles.input, styles.inputReadOnly]}>
+              <Text style={styles.inputText}>
+                {profile.age ? `만 ${profile.age}세` : '-'}
+              </Text>
+            </View>
+            <Text style={styles.hint}>가입한 생년월일로 자동 계산돼요.</Text>
           </View>
 
           <View style={styles.field}>
@@ -202,7 +226,11 @@ export default function SELL010Screen() {
               onChangeText={(favoriteThings) => updateProfile({ favoriteThings })}
               placeholder="예: 카페, 영화, 여행, 운동"
               placeholderTextColor={COLORS.textPlaceholder}
+              maxLength={100}
             />
+            {showError('favoriteThings') ? (
+              <Text style={styles.error}>{fieldErrors.favoriteThings}</Text>
+            ) : null}
           </View>
 
           <SellerProfileMbtiGrid
@@ -355,6 +383,15 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   inputText: { fontSize: 15, color: COLORS.text },
+  inputReadOnly: { backgroundColor: COLORS.surfaceMuted, color: COLORS.textMuted },
+  hint: { marginTop: 6, fontSize: 12, color: COLORS.textMuted },
+  loadErrorText: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    paddingHorizontal: 24,
+    marginBottom: 8,
+  },
   placeholder: { color: COLORS.textPlaceholder },
   textArea: {
     backgroundColor: COLORS.surface,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { COLORS } from '@/constants/colors';
 
@@ -21,20 +21,39 @@ export default function SELL009Screen() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<SellerEditableProfile | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      const data = await sellerEditableProfileService.getProfile();
-      if (mounted) {
-        setProfile(data);
-        setLoading(false);
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  // 수정 화면에서 돌아오면 다시 불러옴
+  useFocusEffect(
+    useCallback(() => {
+      let mounted = true;
+      (async () => {
+        try {
+          const data = await sellerEditableProfileService.getProfile();
+          if (mounted) {
+            setProfile(data);
+            setError(null);
+          }
+        } catch (e) {
+          if (mounted) {
+            setError(
+              e instanceof Error ? e.message : '프로필을 불러오지 못했어요.'
+            );
+          }
+        } finally {
+          if (mounted) {
+            setLoading(false);
+          }
+        }
+      })();
+      return () => {
+        mounted = false;
+      };
+    }, [])
+  );
+
+  const ageText = profile?.age ? `, ${profile.age}세` : '';
+  const heightText = profile?.heightCm ? ` · ${profile.heightCm}cm` : '';
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -46,24 +65,49 @@ export default function SELL009Screen() {
         <Pressable
           onPress={() => router.push('/seller/profile-edit')}
           style={styles.editBtn}
+          disabled={!profile}
         >
           <Text style={styles.editText}>수정</Text>
         </Pressable>
       </View>
 
-      {loading || !profile ? (
+      {error && !profile ? (
+        <Text style={styles.errorText}>{error}</Text>
+      ) : loading || !profile ? (
         <ActivityIndicator style={styles.loader} color={COLORS.primary} />
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {profile.mainPhotoUri ? (
             <Image source={{ uri: profile.mainPhotoUri }} style={styles.hero} />
+          ) : (
+            <View style={[styles.hero, styles.heroEmpty]}>
+              <Text style={styles.meta}>등록된 사진이 없어요</Text>
+            </View>
+          )}
+          {profile.photos.length > 1 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.thumbRow}
+            >
+              {profile.photos.map((uri) => (
+                <Image key={uri} source={{ uri }} style={styles.thumb} />
+              ))}
+            </ScrollView>
           ) : null}
           <Text style={styles.name}>
-            {profile.name}, {profile.age}세
+            {profile.name}
+            {ageText}
           </Text>
-          <Text style={styles.meta}>{profile.region}</Text>
+          <Text style={styles.meta}>
+            {profile.region}
+            {heightText}
+          </Text>
           {profile.mbti ? (
             <Text style={styles.meta}>MBTI {profile.mbti}</Text>
+          ) : null}
+          {profile.favoriteThings ? (
+            <Text style={styles.meta}>좋아하는 것 · {profile.favoriteThings}</Text>
           ) : null}
           <Text style={styles.intro}>{profile.introduction}</Text>
         </ScrollView>
@@ -87,12 +131,27 @@ const styles = StyleSheet.create({
   editBtn: { padding: 8, paddingRight: 12 },
   editText: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
   loader: { marginTop: 40 },
+  errorText: {
+    marginTop: 40,
+    paddingHorizontal: 24,
+    textAlign: 'center',
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
   body: { padding: 20, gap: 8 },
   hero: {
     width: '100%',
     height: 280,
     borderRadius: 16,
     marginBottom: 8,
+    backgroundColor: COLORS.surfaceMuted,
+  },
+  heroEmpty: { alignItems: 'center', justifyContent: 'center' },
+  thumbRow: { gap: 8, marginBottom: 8 },
+  thumb: {
+    width: 64,
+    height: 80,
+    borderRadius: 10,
     backgroundColor: COLORS.surfaceMuted,
   },
   name: { fontSize: 20, fontWeight: '900', color: COLORS.text },

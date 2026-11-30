@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
 
+import { appAlert } from '@/utils/appAlert';
+
 import { sellerOnboardingService } from '../services/sellerOnboardingService';
 import { SellerBasicInfoDraft } from '../types/sellerOnboarding.types';
 import { formatVerifiedAgeLabel } from '../utils/ageFromBirthYear';
@@ -97,6 +99,11 @@ export function useSellerBasicInfo() {
       await sellerOnboardingService.saveBasicInfoDraft(draft);
       await sellerOnboardingService.submitSellerApplication();
       router.replace('/seller-onboarding/application');
+    } catch (e) {
+      appAlert(
+        '판매자 신청',
+        e instanceof Error ? e.message : '신청 제출에 실패했어요.'
+      );
     } finally {
       setSubmitting(false);
     }

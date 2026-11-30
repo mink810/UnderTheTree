@@ -22,8 +22,8 @@ export default function TestEntryScreen() {
     router.replace('/login' as Href);
   };
 
-  const goSellerTest = async () => {
-    await authSessionService.signOut();
+  /** 판매자 신청은 로그인한 계정 기준 — 로그인 안 돼 있으면 로그인 화면으로 이동 */
+  const goSellerTest = () => {
     router.push('/seller-onboarding' as Href);
   };
 

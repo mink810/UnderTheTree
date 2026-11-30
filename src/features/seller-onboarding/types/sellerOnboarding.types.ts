@@ -8,7 +8,12 @@ export type SellerApplicationStatus =
 export interface SellerApplication {
   userId: string;
   status: SellerApplicationStatus;
+  /** seller_applications.application_id */
+  applicationId?: string;
   appliedAt?: string;
+  reviewedAt?: string;
+  /** 반려 사유 (관리자 입력) */
+  rejectionReason?: string;
 }
 
 export interface BuyerProfileSnapshot {

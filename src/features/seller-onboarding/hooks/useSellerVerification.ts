@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { appAlert } from '@/utils/appAlert';
 import { useRouter } from 'expo-router';
 
 import { sellerOnboardingService } from '../services/sellerOnboardingService';
@@ -74,7 +74,7 @@ export function useSellerVerification() {
         return;
       }
 
-      Alert.alert(
+      appAlert(
         '인증 실패',
         result.failureReason ??
           '본인·성인 인증에 실패했어요. 잠시 후 다시 시도해 주세요.'

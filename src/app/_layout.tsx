@@ -5,10 +5,6 @@ import { useEffect } from 'react';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export const unstable_settings = {
-  initialRouteName: 'index',
-};
-
 export default function RootLayout() {
   useEffect(() => {
     SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -23,7 +19,8 @@ export default function RootLayout() {
         <Stack.Screen name="login" />
         <Stack.Screen name="find-id" />
         <Stack.Screen name="find-password" />
-        <Stack.Screen name="auth" />
+        <Stack.Screen name="auth/confirm" />
+        <Stack.Screen name="auth/reset-password" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="force-update" />
         <Stack.Screen name="(buyer)" />

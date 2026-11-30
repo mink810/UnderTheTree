@@ -1,14 +1,200 @@
-import React from 'react';
+import { useRouter, type Href } from 'expo-router';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import AuthPlaceholderScreen from '../components/AuthPlaceholderScreen';
+import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
-/** COM-003 아이디 찾기 */
+import { authFindIdService } from '../services/authFindIdService';
+
+/** COM-003 아이디 찾기 — 가입 이메일로 아이디 안내 */
 export default function COM003Screen() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    if (submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await authFindIdService.requestLoginIdByEmail(email);
+
+      if (!result.ok) {
+        appAlert('아이디 찾기', result.message);
+        return;
+      }
+
+      appAlert('아이디 찾기', result.message, [
+        {
+          text: '로그인으로',
+          onPress: () => router.replace('/login' as Href),
+        },
+        { text: '확인', style: 'cancel' },
+      ]);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
-    <AuthPlaceholderScreen
-      screenId="COM-003"
-      title="아이디 찾기"
-      description="본인 인증 후 아이디를 안내하는 화면입니다. 곧 구현할 예정이에요."
-    />
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+        >
+          <Pressable onPress={() => router.back()} style={styles.back}>
+            <Text style={styles.backText}>←</Text>
+          </Pressable>
+
+          <Text style={styles.title}>아이디 찾기</Text>
+          <Text style={styles.subtitle}>
+            가입할 때 등록한 이메일을 입력하면, 아이디를 메일로 보내드려요.
+          </Text>
+
+          <Text style={styles.label}>이메일</Text>
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="가입 시 사용한 이메일"
+            placeholderTextColor={COLORS.textPlaceholder}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="emailAddress"
+          />
+
+          <Text style={styles.help}>
+            메일이 안 보이면 스팸함을 확인해 주세요. 개인정보 보호를 위해 가입
+            여부는 화면에 표시하지 않아요.
+          </Text>
+
+          <Pressable
+            style={[styles.submitBtn, submitting && styles.submitDisabled]}
+            disabled={submitting}
+            onPress={() => void handleSubmit()}
+          >
+            {submitting ? (
+              <ActivityIndicator color={COLORS.white} />
+            ) : (
+              <Text style={styles.submitText}>아이디 메일로 받기</Text>
+            )}
+          </Pressable>
+
+          <Pressable
+            style={styles.linkBtn}
+            onPress={() => router.replace('/find-password' as Href)}
+          >
+            <Text style={styles.linkText}>비밀번호 찾기</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.linkBtn}
+            onPress={() => router.replace('/login' as Href)}
+          >
+            <Text style={styles.linkText}>로그인으로 돌아가기</Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: COLORS.surfaceMuted },
+  flex: { flex: 1 },
+  scroll: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+  },
+  back: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+  },
+  backText: {
+    fontSize: 22,
+    color: COLORS.text,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 20,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.text,
+    marginBottom: 8,
+    marginTop: 6,
+  },
+  input: {
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    fontSize: 15,
+    color: COLORS.text,
+    marginBottom: 4,
+  },
+  help: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 12,
+    marginBottom: 20,
+    lineHeight: 18,
+  },
+  submitBtn: {
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 28,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  submitDisabled: {
+    opacity: 0.7,
+  },
+  submitText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.white,
+  },
+  linkBtn: {
+    marginTop: 12,
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  linkText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
+  },
+});

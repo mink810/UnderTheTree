@@ -2,7 +2,10 @@ import { supabase } from '@/services/supabase';
 
 import { LoginFailure, LoginResult } from '../types/login.types';
 
-import { fetchProfileByAuthId } from './authUserProfileService';
+import {
+  ensurePublicUserProfileFromAuthUser,
+  fetchProfileByAuthId,
+} from './authUserProfileService';
 
 const MAX_CONSECUTIVE_FAILURES = 5;
 let consecutiveFailures = 0;
@@ -82,7 +85,15 @@ export const authLoginService = {
       );
     }
 
-    const profile = await fetchProfileByAuthId(authData.user.id);
+    let profile = await fetchProfileByAuthId(authData.user.id);
+
+    if (!profile) {
+      // 가입 중 public.users 저장만 실패한 계정 — 가입 시 metadata로 프로필 복구
+      const repaired = await ensurePublicUserProfileFromAuthUser(authData.user);
+      if (repaired.ok) {
+        profile = await fetchProfileByAuthId(authData.user.id);
+      }
+    }
 
     if (!profile) {
       await supabase.auth.signOut();

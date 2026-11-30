@@ -2,7 +2,6 @@ import { useRouter, type Href } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 import AuthRoundCheckbox from '@/features/auth/components/AuthRoundCheckbox';
 import BirthDateSelect from '@/features/auth/components/BirthDateSelect';
 import TermsDetailModal, {
@@ -211,7 +211,7 @@ export default function COM005Screen() {
     });
 
     if (!validation.ok) {
-      Alert.alert('회원가입', validation.message);
+      appAlert('회원가입', validation.message);
       return;
     }
 
@@ -232,11 +232,11 @@ export default function COM005Screen() {
       });
 
       if (!result.ok) {
-        Alert.alert('회원가입', result.message);
+        appAlert('회원가입', result.message);
         return;
       }
 
-      Alert.alert(
+      appAlert(
         '회원가입 완료',
         '가입이 완료되었어요. 아이디와 비밀번호로 로그인해 주세요.',
         [

@@ -2,7 +2,6 @@ import { useRouter, type Href } from 'expo-router';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,11 +9,11 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
 import { authPasswordResetService } from '../services/authPasswordResetService';
 
@@ -38,11 +37,11 @@ export default function COM004Screen() {
       );
 
       if (!result.ok) {
-        Alert.alert('비밀번호 찾기', result.message);
+        appAlert('비밀번호 찾기', result.message);
         return;
       }
 
-      Alert.alert('비밀번호 찾기', result.message, [
+      appAlert('비밀번호 찾기', result.message, [
         {
           text: '로그인으로',
           onPress: () => router.replace('/login' as Href),

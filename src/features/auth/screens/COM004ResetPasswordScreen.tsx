@@ -3,7 +3,6 @@ import { useRouter, type Href } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 import { supabase } from '@/services/supabase';
 
 import { authPasswordResetService } from '../services/authPasswordResetService';
@@ -34,7 +34,18 @@ export default function COM004ResetPasswordScreen() {
     let mounted = true;
 
     const applyUrl = async (url: string | null) => {
-      if (!url) {
+      // 만료·사용된 링크: Supabase가 #error_code=otp_expired 등을 붙여 리다이렉트
+      if (url && /[#?&]error(_code)?=/.test(url)) {
+        if (mounted) {
+          setSessionError(
+            '재설정 링크가 만료되었거나 이미 사용되었어요. 비밀번호 찾기에서 다시 요청해 주세요.'
+          );
+        }
+        return;
+      }
+
+      // 웹은 토큰 없이 직접 들어와도 현재 주소가 넘어오므로, 토큰이 없으면 링크 없음으로 처리
+      if (!url || !url.includes('access_token=')) {
         const {
           data: { session },
         } = await supabase.auth.getSession();
@@ -82,7 +93,7 @@ export default function COM004ResetPasswordScreen() {
     }
 
     if (!password) {
-      Alert.alert('비밀번호 재설정', '새 비밀번호를 입력해 주세요.');
+      appAlert('비밀번호 재설정', '새 비밀번호를 입력해 주세요.');
       return;
     }
 
@@ -94,11 +105,11 @@ export default function COM004ResetPasswordScreen() {
       );
 
       if (!result.ok) {
-        Alert.alert('비밀번호 재설정', result.message);
+        appAlert('비밀번호 재설정', result.message);
         return;
       }
 
-      Alert.alert(
+      appAlert(
         '비밀번호 변경 완료',
         '새 비밀번호로 로그인해 주세요.',
         [

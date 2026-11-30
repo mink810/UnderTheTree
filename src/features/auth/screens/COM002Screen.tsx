@@ -2,7 +2,6 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BRAND } from '@/constants/brand';
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 import AppBrandLogo from '@/features/common/components/AppBrandLogo';
 
 import { authLoginService } from '../services/authLoginService';
@@ -54,9 +54,9 @@ export default function COM002Screen() {
   const handleLogin = async () => {
     if (!canSubmit || submitting) {
       if (!userId.trim()) {
-        Alert.alert('안내', '아이디를 입력해 주세요.');
+        appAlert('안내', '아이디를 입력해 주세요.');
       } else if (!password) {
-        Alert.alert('안내', '비밀번호를 입력해 주세요.');
+        appAlert('안내', '비밀번호를 입력해 주세요.');
       }
       return;
     }
@@ -65,7 +65,7 @@ export default function COM002Screen() {
     try {
       const result = await authLoginService.signIn(userId, password);
       if (!result.ok) {
-        Alert.alert('로그인 실패', result.message);
+        appAlert('로그인 실패', result.message);
         return;
       }
 
@@ -183,7 +183,7 @@ export default function COM002Screen() {
                 style={styles.clearSessionBtn}
                 onPress={async () => {
                   await authSessionService.signOut();
-                  Alert.alert('안내', '저장된 로그인 세션을 지웠어요.');
+                  appAlert('안내', '저장된 로그인 세션을 지웠어요.');
                 }}
               >
                 <Text style={styles.clearSessionText}>

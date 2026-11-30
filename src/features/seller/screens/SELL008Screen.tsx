@@ -1,7 +1,9 @@
 import React from 'react';
 import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { COLORS } from '@/constants/colors';
+import { authSessionService } from '@/features/auth/services/authSessionService';
+import { appAlert } from '@/utils/appAlert';
 
 type SellerMyMenuRoute =
   | '/seller/profile'
@@ -23,6 +25,22 @@ export default function SELL008Screen() {
     { label: '예약 관리', route: '/seller/reservations' },
     { label: '설정', route: '/seller/settings' },
   ];
+
+  const handleLogout = () => {
+    appAlert('로그아웃', '로그아웃할까요?', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '로그아웃',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            await authSessionService.signOut();
+            router.replace('/login' as Href);
+          })();
+        },
+      },
+    ]);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -55,6 +73,14 @@ export default function SELL008Screen() {
           <Text style={styles.arrow}>›</Text>
         </Pressable>
       ))}
+
+      <Pressable
+        style={styles.logoutBtn}
+        onPress={handleLogout}
+        accessibilityRole="button"
+      >
+        <Text style={styles.logoutText}>로그아웃</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
@@ -119,5 +145,20 @@ const styles = StyleSheet.create({
   arrow: {
     fontSize: 22,
     color: COLORS.textPlaceholder,
+  },
+  logoutBtn: {
+    marginTop: 28,
+    marginHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+  },
+  logoutText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.textMuted,
   },
 });

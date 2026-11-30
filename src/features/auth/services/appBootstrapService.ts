@@ -49,8 +49,8 @@ export async function runAppBootstrap(): Promise<BootstrapResult> {
 
     await delayRemainingSplash(startedAt);
 
-    /** 임시: 스플래시 직후 테스트 진입 화면 (운영 시 세션 분기로 복구) */
-    return { kind: 'success', nextHref: '/test-entry' };
+    /** 스플래시 직후 로그인 화면으로 이동 (테스트 진입 화면은 /test-entry로 직접 접근) */
+    return { kind: 'success', nextHref: '/login' };
   } catch {
     await delayRemainingSplash(startedAt);
     return {

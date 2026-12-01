@@ -11,6 +11,10 @@ import {
 } from '../types/seller-product-catalog.types';
 import { validateProductRegistration } from '../utils/sellerProductRegistrationValidation';
 
+export type SubmitResult =
+  | { status: 'ok' | 'duplicate' | 'fail' }
+  | { status: 'error'; message: string };
+
 const emptyDraft: SellerProductRegistrationDraft = {
   kind: null,
   name: '',
@@ -119,13 +123,13 @@ export function useSellerProductRegistration(productId?: string) {
     []
   );
 
-  const submit = useCallback(async (): Promise<'ok' | 'duplicate' | 'fail'> => {
+  const submit = useCallback(async (): Promise<SubmitResult> => {
     setAttempted(true);
     if (draft.kind && isKindTaken(draft.kind)) {
-      return 'duplicate';
+      return { status: 'duplicate' };
     }
     if (!canSubmit) {
-      return 'fail';
+      return { status: 'fail' };
     }
     setSubmitting(true);
     try {
@@ -137,12 +141,16 @@ export function useSellerProductRegistration(productId?: string) {
           draft
         );
       }
-      return 'ok';
+      return { status: 'ok' };
     } catch (e) {
       if (e instanceof Error && e.message === 'DUPLICATE_KIND') {
-        return 'duplicate';
+        return { status: 'duplicate' };
       }
-      return 'fail';
+      return {
+        status: 'error',
+        message:
+          e instanceof Error ? e.message : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      };
     } finally {
       setSubmitting(false);
     }

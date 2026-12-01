@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
 import {
   SELLER_PRODUCT_KIND_OPTIONS,
@@ -40,33 +40,46 @@ export default function SELL013Screen() {
     isEditMode,
   } = useSellerProductRegistration(productId);
 
+  // 주소로 바로 들어온 경우 돌아갈 화면이 없으므로 상품 목록으로 이동
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/seller/products');
+    }
+  };
+
   const screenTitle = isEditMode ? '상품 수정' : '상품 등록';
   const submitLabel = isEditMode ? '수정 저장' : '상품 등록하기';
 
   const handleCancel = () => {
-    router.back();
+    goBack();
   };
 
   const handleRegister = async () => {
     const result = await submit();
-    if (result === 'ok') {
-      Alert.alert(
+    if (result.status === 'error') {
+      appAlert('저장 실패', result.message);
+      return;
+    }
+    if (result.status === 'ok') {
+      appAlert(
         isEditMode ? '수정 완료' : '등록 완료',
         isEditMode
           ? '변경 사항이 저장되었어요.'
           : '판매 상품이 등록되었어요.',
-        [{ text: '확인', onPress: () => router.back() }]
+        [{ text: '확인', onPress: () => goBack() }]
       );
       return;
     }
-    if (result === 'duplicate') {
-      Alert.alert(
+    if (result.status === 'duplicate') {
+      appAlert(
         '등록 불가',
         '같은 종류의 상품은 이미 등록되어 있어요. 기존 상품을 수정해 주세요.'
       );
       return;
     }
-    Alert.alert('입력 확인', '필수 항목과 숫자 입력을 확인해 주세요.');
+    appAlert('입력 확인', '필수 항목과 숫자 입력을 확인해 주세요.');
   };
 
   const err = (key: keyof typeof fieldErrors) =>

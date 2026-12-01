@@ -225,6 +225,13 @@ begin
         to_char((v_changed_at + interval '30 days') at time zone 'Asia/Seoul', 'YYYY-MM-DD');
     end if;
     v_changed_at := now();
+
+    -- 변경 이력 (판매자 활동명)
+    insert into public.nickname_history (
+      history_id, user_id, nickname_type, old_nickname, new_nickname, changed_at
+    ) values (
+      gen_random_uuid(), v_uid, 'SELLER', v_old_name, v_name, v_changed_at
+    );
   end if;
 
   -- 사진: 본인 폴더의 seller-images 공개 URL만 허용

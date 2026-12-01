@@ -1,70 +1,102 @@
 import { scheduleSupabaseService } from '@/features/booking/services/scheduleSupabaseService';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { supabase } from '@/services/supabase';
 
-import {
-  getMySellerProfileId,
-  isUuid,
-} from './sellerAuthService';
-import { SELLER_CATALOG_OWNER_ID } from './sellerProductCatalogService';
+import { getMySellerProfileId } from './sellerAuthService';
 import { SellerScheduleSlot, SellerSlotStatus } from '../types/seller-schedule.types';
-import { rangesOverlap } from '../utils/sellerScheduleTime';
 
-const STORAGE_KEY = '@my-date-app/seller/schedule-slots';
+/**
+ * 판매자 일정(seller_schedules) — 로그인한 판매자 본인 일정만.
+ * DB 상태는 OPEN / CLOSED 뿐이라, 예약이 걸린 슬롯은 reservations를 보고
+ * 화면용 상태(RESERVED / COMPLETED)로 바꿔서 보여줌.
+ */
 
-function nowIso() {
-  return new Date().toISOString();
+async function requireMySellerId(): Promise<string> {
+  const id = await getMySellerProfileId();
+  if (!id) {
+    throw new Error('NOT_SELLER');
+  }
+  return id;
 }
 
-async function readAll(): Promise<SellerScheduleSlot[]> {
-  try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return [];
+/** schedule_id → 화면 상태 (진행 중 예약이 있는 슬롯만) */
+async function reservedStatusBySchedule(
+  sellerId: string
+): Promise<Map<string, SellerSlotStatus>> {
+  const map = new Map<string, SellerSlotStatus>();
+  const { data, error } = await supabase
+    .from('reservations')
+    .select('schedule_id, reservation_status')
+    .eq('seller_id', sellerId)
+    .in('reservation_status', ['PENDING', 'CONFIRMED', 'COMPLETED']);
+
+  if (error) {
+    console.warn('[sellerScheduleService] reservations', error.message);
+    return map;
+  }
+
+  for (const row of (data ?? []) as {
+    schedule_id: string | null;
+    reservation_status: string;
+  }[]) {
+    if (!row.schedule_id) {
+      continue;
     }
-    return JSON.parse(raw) as SellerScheduleSlot[];
-  } catch {
-    return [];
+    const status: SellerSlotStatus =
+      row.reservation_status === 'COMPLETED' ? 'COMPLETED' : 'RESERVED';
+    // 진행 중 예약이 이용 완료보다 우선
+    if (map.get(row.schedule_id) !== 'RESERVED') {
+      map.set(row.schedule_id, status);
+    }
   }
+  return map;
 }
 
-async function writeAll(slots: SellerScheduleSlot[]): Promise<void> {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(slots));
+/** DB 오류를 화면에서 쓰는 코드로 */
+function toAppError(e: unknown): Error {
+  const err = e as { code?: string; message?: string } | null;
+  const msg = err?.message ?? '';
+  if (msg === 'DUPLICATE_SLOT' || err?.code === '23P01' || /overlap/i.test(msg)) {
+    return new Error('DUPLICATE_SLOT');
+  }
+  if (msg.includes('SCHEDULE_RESERVED')) {
+    return new Error('NOT_EDITABLE');
+  }
+  if (err?.code === '42501' || /row-level security/i.test(msg)) {
+    return new Error('NOT_ALLOWED');
+  }
+  if (err?.code === '23514' || /chk_schedule_time/.test(msg)) {
+    return new Error('INVALID_TIME');
+  }
+  return e instanceof Error ? e : new Error('UNKNOWN');
 }
 
-async function resolveSellerId(explicit?: string): Promise<string> {
-  if (explicit && isUuid(explicit)) {
-    return explicit;
+async function findMine(slotId: string): Promise<SellerScheduleSlot> {
+  const slots = await sellerScheduleService.listSlots();
+  const slot = slots.find((s) => s.id === slotId);
+  if (!slot) {
+    throw new Error('NOT_FOUND');
   }
-  const mine = await getMySellerProfileId();
-  if (mine) {
-    return mine;
-  }
-  return explicit ?? SELLER_CATALOG_OWNER_ID;
-}
-
-async function useSupabaseFor(sellerId: string): Promise<boolean> {
-  return isUuid(sellerId) && (await getMySellerProfileId()) === sellerId;
+  return slot;
 }
 
 export const sellerScheduleService = {
-  sellerId: SELLER_CATALOG_OWNER_ID,
-
-  async listSlots(sellerId?: string): Promise<SellerScheduleSlot[]> {
-    const id = await resolveSellerId(sellerId);
-
-    if (isUuid(id) && (await getMySellerProfileId()) === id) {
-      return scheduleSupabaseService.listSchedulesForSeller(id);
+  async listSlots(): Promise<SellerScheduleSlot[]> {
+    const sellerId = await getMySellerProfileId();
+    if (!sellerId) {
+      return [];
     }
-
-    const all = await readAll();
-    return all.filter((s) => s.sellerId === id);
+    const [slots, reserved] = await Promise.all([
+      scheduleSupabaseService.listSchedulesForSeller(sellerId),
+      reservedStatusBySchedule(sellerId),
+    ]);
+    return slots.map((s) => {
+      const status = reserved.get(s.id);
+      return status ? { ...s, status } : s;
+    });
   },
 
-  async listByDate(
-    dateKey: string,
-    sellerId?: string
-  ): Promise<SellerScheduleSlot[]> {
-    const list = await this.listSlots(sellerId);
+  async listByDate(dateKey: string): Promise<SellerScheduleSlot[]> {
+    const list = await this.listSlots();
     return list
       .filter((s) => s.date === dateKey)
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
@@ -74,170 +106,78 @@ export const sellerScheduleService = {
     date: string;
     startTime: string;
     endTime: string;
-    productId: string;
   }): Promise<SellerScheduleSlot> {
-    const sellerId = await resolveSellerId();
-
-    if (await useSupabaseFor(sellerId)) {
-      const slot = await scheduleSupabaseService.insertOpenSchedule({
+    const sellerId = await requireMySellerId();
+    try {
+      return await scheduleSupabaseService.insertOpenSchedule({
         sellerId,
         date: input.date,
         startTime: input.startTime,
         endTime: input.endTime,
       });
-      return { ...slot, productId: input.productId };
+    } catch (e) {
+      throw toAppError(e);
     }
-
-    const all = await readAll();
-    const sameDay = all.filter(
-      (s) => s.sellerId === sellerId && s.date === input.date
-    );
-    const overlap = sameDay.some((s) =>
-      rangesOverlap(s.startTime, s.endTime, input.startTime, input.endTime)
-    );
-    if (overlap) {
-      throw new Error('DUPLICATE_SLOT');
-    }
-
-    const timestamp = nowIso();
-    const slot: SellerScheduleSlot = {
-      id: `slot-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      sellerId,
-      date: input.date,
-      startTime: input.startTime,
-      endTime: input.endTime,
-      productId: input.productId,
-      status: 'OPEN',
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    };
-    await writeAll([...all, slot]);
-    return slot;
   },
 
   async updateOpenSlot(
     slotId: string,
-    patch: { startTime: string; endTime: string; productId: string }
+    patch: { startTime: string; endTime: string }
   ): Promise<void> {
-    const sellerId = await resolveSellerId();
-
-    if (isUuid(slotId) && (await useSupabaseFor(sellerId))) {
-      const slots = await scheduleSupabaseService.listSchedulesForSeller(
-        sellerId
-      );
-      const existing = slots.find((s) => s.id === slotId);
-      if (!existing) {
-        throw new Error('NOT_FOUND');
-      }
-      if (existing.status !== 'OPEN') {
-        throw new Error('NOT_EDITABLE');
-      }
+    const existing = await findMine(slotId);
+    if (existing.status !== 'OPEN') {
+      throw new Error('NOT_EDITABLE');
+    }
+    try {
       await scheduleSupabaseService.updateOpenSchedule(slotId, {
         date: existing.date,
         startTime: patch.startTime,
         endTime: patch.endTime,
       });
-      return;
+    } catch (e) {
+      throw toAppError(e);
     }
-
-    const all = await readAll();
-    const index = all.findIndex((s) => s.id === slotId);
-    if (index < 0) {
-      throw new Error('NOT_FOUND');
-    }
-    const slot = all[index];
-    if (slot.status !== 'OPEN') {
-      throw new Error('NOT_EDITABLE');
-    }
-    const sameDay = all.filter(
-      (s) =>
-        s.sellerId === slot.sellerId &&
-        s.date === slot.date &&
-        s.id !== slotId
-    );
-    if (
-      sameDay.some((s) =>
-        rangesOverlap(s.startTime, s.endTime, patch.startTime, patch.endTime)
-      )
-    ) {
-      throw new Error('DUPLICATE_SLOT');
-    }
-    const next = [...all];
-    next[index] = {
-      ...slot,
-      ...patch,
-      updatedAt: nowIso(),
-    };
-    await writeAll(next);
   },
 
-  async setSlotStatus(slotId: string, status: SellerSlotStatus): Promise<void> {
-    const sellerId = await resolveSellerId();
-
-    if (isUuid(slotId) && (await useSupabaseFor(sellerId))) {
-      if (status === 'OPEN') {
-        await scheduleSupabaseService.setScheduleStatus(slotId, 'OPEN');
-      } else if (status === 'CLOSED') {
-        await scheduleSupabaseService.setScheduleStatus(slotId, 'CLOSED');
-      } else {
-        throw new Error('NOT_EDITABLE');
-      }
-      return;
-    }
-
-    const all = await readAll();
-    const index = all.findIndex((s) => s.id === slotId);
-    if (index < 0) {
-      throw new Error('NOT_FOUND');
-    }
-    const slot = all[index];
+  async setSlotStatus(slotId: string, status: 'OPEN' | 'CLOSED'): Promise<void> {
+    const existing = await findMine(slotId);
     if (
       status === 'OPEN' &&
-      (slot.status === 'RESERVED' || slot.status === 'COMPLETED')
+      (existing.status === 'RESERVED' || existing.status === 'COMPLETED')
     ) {
       throw new Error('NOT_EDITABLE');
     }
-    const next = [...all];
-    next[index] = { ...slot, status, updatedAt: nowIso() };
-    await writeAll(next);
+    try {
+      await scheduleSupabaseService.setScheduleStatus(slotId, status);
+    } catch (e) {
+      throw toAppError(e);
+    }
   },
 
   async deleteSlot(slotId: string): Promise<void> {
-    const sellerId = await resolveSellerId();
-
-    if (isUuid(slotId) && (await useSupabaseFor(sellerId))) {
-      await scheduleSupabaseService.deleteSchedule(slotId);
-      return;
-    }
-
-    const all = await readAll();
-    const slot = all.find((s) => s.id === slotId);
-    if (!slot) {
-      throw new Error('NOT_FOUND');
-    }
-    if (slot.status === 'RESERVED') {
+    const existing = await findMine(slotId);
+    if (existing.status === 'RESERVED' || existing.status === 'COMPLETED') {
       throw new Error('NOT_DELETABLE');
     }
-    await writeAll(all.filter((s) => s.id !== slotId));
+    try {
+      await scheduleSupabaseService.deleteSchedule(slotId);
+    } catch (e) {
+      const mapped = toAppError(e);
+      throw mapped.message === 'NOT_EDITABLE' ? new Error('NOT_DELETABLE') : mapped;
+    }
   },
 
+  /** 예약이 걸리지 않은 OPEN 슬롯만 마감 */
   async closeAllOpenOnDate(dateKey: string): Promise<number> {
-    const sellerId = await resolveSellerId();
-
-    if (await useSupabaseFor(sellerId)) {
-      return scheduleSupabaseService.closeAllOpenOnDate(sellerId, dateKey);
-    }
-
-    const all = await readAll();
-    let count = 0;
-    const next = all.map((s) => {
-      if (s.sellerId === sellerId && s.date === dateKey && s.status === 'OPEN') {
-        count += 1;
-        return { ...s, status: 'CLOSED' as const, updatedAt: nowIso() };
+    const slots = await this.listByDate(dateKey);
+    const targets = slots.filter((s) => s.status === 'OPEN');
+    for (const slot of targets) {
+      try {
+        await scheduleSupabaseService.setScheduleStatus(slot.id, 'CLOSED');
+      } catch (e) {
+        throw toAppError(e);
       }
-      return s;
-    });
-    await writeAll(next);
-    return count;
+    }
+    return targets.length;
   },
 };

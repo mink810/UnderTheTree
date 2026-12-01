@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  Alert,
+  Modal,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -12,10 +12,10 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { COLORS } from '@/constants/colors';
 import { formatDateKey } from '@/features/booking/utils/time';
+import { appAlert } from '@/utils/appAlert';
 
 import SellerOpenSlotModal from '../components/SellerOpenSlotModal';
 import SellerScheduleCalendar from '../components/SellerScheduleCalendar';
-import { sellerProductCatalogService } from '../services/sellerProductCatalogService';
 import { sellerScheduleService } from '../services/sellerScheduleService';
 import {
   DayMarkerKind,
@@ -88,6 +88,7 @@ export default function SELL017Screen() {
   const [allSlots, setAllSlots] = useState<SellerScheduleSlot[]>([]);
   const [openModal, setOpenModal] = useState(false);
   const [editSlot, setEditSlot] = useState<SellerScheduleSlot | null>(null);
+  const [actionSlot, setActionSlot] = useState<SellerScheduleSlot | null>(null);
 
   const load = useCallback(async () => {
     const list = await sellerScheduleService.listSlots();
@@ -127,30 +128,26 @@ export default function SELL017Screen() {
       NOT_EDITABLE: '예약된 슬롯은 수정할 수 없어요.',
       NOT_DELETABLE: '예약된 슬롯은 삭제할 수 없어요.',
       NOT_FOUND: '슬롯을 찾을 수 없어요.',
-      PRODUCT_INACTIVE: '판매 중지된 상품에는 슬롯을 열 수 없어요.',
+      NOT_ALLOWED: '승인된 판매자만 일정을 등록·수정할 수 있어요.',
+      NOT_SELLER: '판매자 계정으로 로그인해 주세요.',
+      INVALID_TIME: '종료 시간은 시작 시간보다 늦어야 해요.',
     };
-    Alert.alert('안내', map[code] ?? '저장에 실패했어요. 다시 시도해 주세요.');
+    appAlert('안내', map[code] ?? '저장에 실패했어요. 다시 시도해 주세요.');
   };
 
   const handleOpenSlots = async (payload: {
     startTime: string;
     endTime: string;
-    productId: string;
     repeat: SlotRepeatRule;
   }) => {
     if (!isValidTimeRange(payload.startTime, payload.endTime)) {
-      Alert.alert('안내', '종료 시간은 시작 시간보다 늦어야 해요.');
+      appAlert('안내', '종료 시간은 시작 시간보다 늦어야 해요.');
       return;
-    }
-
-    const product = await sellerProductCatalogService.getById(payload.productId);
-    if (!product?.isActive) {
-      throw new Error('PRODUCT_INACTIVE');
     }
 
     const anchorKey = editSlot ? editSlot.date : selectedKey;
     if (isPastDateKey(anchorKey, today)) {
-      Alert.alert('안내', '과거 날짜에는 슬롯을 등록할 수 없어요.');
+      appAlert('안내', '과거 날짜에는 슬롯을 등록할 수 없어요.');
       return;
     }
 
@@ -159,7 +156,6 @@ export default function SELL017Screen() {
         await sellerScheduleService.updateOpenSlot(editSlot.id, {
           startTime: payload.startTime,
           endTime: payload.endTime,
-          productId: payload.productId,
         });
         setEditSlot(null);
         await load();
@@ -182,7 +178,6 @@ export default function SELL017Screen() {
           date,
           startTime: payload.startTime,
           endTime: payload.endTime,
-          productId: payload.productId,
         });
         opened += 1;
       } catch (e) {
@@ -196,99 +191,70 @@ export default function SELL017Screen() {
     }
     await load();
     if (opened === 0 && failures.length > 0) {
-      Alert.alert('안내', '선택한 날짜에 중복되는 시간대가 있어 등록되지 않았어요.');
+      appAlert('안내', '선택한 날짜에 중복되는 시간대가 있어 등록되지 않았어요.');
     } else if (failures.length > 0) {
-      Alert.alert(
+      appAlert(
         '등록 완료',
         `${opened}개 슬롯을 열었어요. 중복으로 건너뛴 날짜: ${failures.length}건`
       );
     }
   };
 
-  const onSlotPress = (slot: SellerScheduleSlot) => {
-    const actions: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] =
-      [];
+  const confirmDelete = (slot: SellerScheduleSlot) => {
+    appAlert('슬롯 삭제', `${slot.startTime} ~ ${slot.endTime} 슬롯을 삭제할까요?`, [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '삭제',
+        style: 'destructive',
+        onPress: () => {
+          void sellerScheduleService.deleteSlot(slot.id).then(load).catch(showError);
+        },
+      },
+    ]);
+  };
 
+  /** 슬롯 상태별로 할 수 있는 일 */
+  const slotActions = (
+    slot: SellerScheduleSlot
+  ): { text: string; destructive?: boolean; onPress: () => void }[] => {
+    const setStatus = (status: 'OPEN' | 'CLOSED') => () => {
+      void sellerScheduleService
+        .setSlotStatus(slot.id, status)
+        .then(load)
+        .catch(showError);
+    };
     if (slot.status === 'OPEN') {
-      actions.push({
-        text: '슬롯 수정',
-        onPress: () => {
-          setEditSlot(slot);
-          setOpenModal(true);
+      return [
+        {
+          text: '슬롯 수정',
+          onPress: () => {
+            setEditSlot(slot);
+            setOpenModal(true);
+          },
         },
-      });
-      actions.push({
-        text: '슬롯 마감',
-        onPress: () => {
-          void sellerScheduleService
-            .setSlotStatus(slot.id, 'CLOSED')
-            .then(load)
-            .catch(showError);
-        },
-      });
-      actions.push({
-        text: '슬롯 삭제',
-        style: 'destructive',
-        onPress: () => {
-          void sellerScheduleService.deleteSlot(slot.id).then(load).catch(showError);
-        },
-      });
-    } else if (slot.status === 'CANCELLED') {
-      actions.push({
-        text: '다시 예약 가능으로',
-        onPress: () => {
-          void sellerScheduleService
-            .setSlotStatus(slot.id, 'OPEN')
-            .then(load)
-            .catch(showError);
-        },
-      });
-      actions.push({
-        text: '슬롯 삭제',
-        style: 'destructive',
-        onPress: () => {
-          void sellerScheduleService.deleteSlot(slot.id).then(load).catch(showError);
-        },
-      });
-    } else if (slot.status === 'CLOSED') {
-      actions.push({
-        text: '다시 열기',
-        onPress: () => {
-          void sellerScheduleService
-            .setSlotStatus(slot.id, 'OPEN')
-            .then(load)
-            .catch(showError);
-        },
-      });
-      actions.push({
-        text: '슬롯 삭제',
-        style: 'destructive',
-        onPress: () => {
-          void sellerScheduleService.deleteSlot(slot.id).then(load).catch(showError);
-        },
-      });
-    } else {
-      actions.push({ text: '닫기', style: 'cancel' });
+        { text: '슬롯 마감', onPress: setStatus('CLOSED') },
+        { text: '슬롯 삭제', destructive: true, onPress: () => confirmDelete(slot) },
+      ];
     }
+    if (slot.status === 'CLOSED' || slot.status === 'CANCELLED') {
+      return [
+        { text: '다시 열기', onPress: setStatus('OPEN') },
+        { text: '슬롯 삭제', destructive: true, onPress: () => confirmDelete(slot) },
+      ];
+    }
+    return [];
+  };
 
-    if (actions.length === 0 || (actions.length === 1 && actions[0].style === 'cancel')) {
-      Alert.alert(
-        `${slot.startTime} ~ ${slot.endTime}`,
-        STATUS_LABEL[slot.status]
-      );
+  const onSlotPress = (slot: SellerScheduleSlot) => {
+    if (slotActions(slot).length === 0) {
+      appAlert(`${slot.startTime} ~ ${slot.endTime}`, `${STATUS_LABEL[slot.status]} 슬롯은 변경할 수 없어요.`);
       return;
     }
-
-    actions.push({ text: '취소', style: 'cancel' });
-    Alert.alert(
-      `${slot.startTime} ~ ${slot.endTime}`,
-      STATUS_LABEL[slot.status],
-      actions
-    );
+    setActionSlot(slot);
   };
 
   const closeAllOpen = () => {
-    Alert.alert(
+    appAlert(
       '선택 날짜 전체 마감',
       '예약 가능(OPEN) 상태인 슬롯을 모두 마감할까요?',
       [
@@ -300,7 +266,7 @@ export default function SELL017Screen() {
               .closeAllOpenOnDate(selectedKey)
               .then((n) => {
                 if (n === 0) {
-                  Alert.alert('안내', '마감할 예약 가능 슬롯이 없어요.');
+                  appAlert('안내', '마감할 예약 가능 슬롯이 없어요.');
                 }
                 return load();
               })
@@ -399,7 +365,7 @@ export default function SELL017Screen() {
           style={styles.primaryBtn}
           onPress={() => {
             if (isPastDateKey(selectedKey, today)) {
-              Alert.alert('안내', '과거 날짜에는 슬롯을 등록할 수 없어요.');
+              appAlert('안내', '과거 날짜에는 슬롯을 등록할 수 없어요.');
               return;
             }
             setEditSlot(null);
@@ -422,7 +388,6 @@ export default function SELL017Screen() {
           title={editSlot ? '슬롯 수정' : '슬롯 열기'}
           initialStart={editSlot?.startTime ?? '14:00'}
           initialEnd={editSlot?.endTime ?? '15:00'}
-          initialProductId={editSlot?.productId}
           showRepeat={!editSlot}
           onClose={() => {
             setOpenModal(false);
@@ -431,12 +396,68 @@ export default function SELL017Screen() {
           onSubmit={handleOpenSlots}
         />
       ) : null}
+
+      <Modal
+        visible={actionSlot !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActionSlot(null)}
+      >
+        <Pressable style={styles.sheetBackdrop} onPress={() => setActionSlot(null)} />
+        {actionSlot ? (
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>
+              {actionSlot.startTime} ~ {actionSlot.endTime}
+            </Text>
+            <Text style={styles.sheetSub}>{STATUS_LABEL[actionSlot.status]}</Text>
+            {slotActions(actionSlot).map((action) => (
+              <Pressable
+                key={action.text}
+                style={styles.sheetRow}
+                onPress={() => {
+                  setActionSlot(null);
+                  action.onPress();
+                }}
+              >
+                <Text
+                  style={[styles.sheetRowText, action.destructive && styles.sheetDanger]}
+                >
+                  {action.text}
+                </Text>
+              </Pressable>
+            ))}
+            <Pressable style={styles.sheetRow} onPress={() => setActionSlot(null)}>
+              <Text style={[styles.sheetRowText, styles.sheetCancel]}>닫기</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '800', textAlign: 'center', color: COLORS.text },
+  sheetSub: {
+    fontSize: 13,
+    textAlign: 'center',
+    color: COLORS.textMuted,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  sheetRow: { paddingVertical: 14, paddingHorizontal: 24 },
+  sheetRowText: { fontSize: 15, color: COLORS.text, textAlign: 'center' },
+  sheetDanger: { color: COLORS.primary, fontWeight: '700' },
+  sheetCancel: { color: COLORS.textMuted },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

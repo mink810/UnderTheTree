@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,11 +11,7 @@ import {
 
 import { COLORS } from '@/constants/colors';
 
-import { getProductKindOption } from '../constants/sellerProductKinds';
-import {
-  SELLER_CATALOG_OWNER_ID,
-  sellerProductCatalogService,
-} from '../services/sellerProductCatalogService';
+import { sellerProductCatalogService } from '../services/sellerProductCatalogService';
 import { SellerCatalogProduct } from '../types/seller-product-catalog.types';
 import { SlotRepeatRule } from '../types/seller-schedule.types';
 
@@ -32,14 +27,12 @@ type Props = {
   dateKey: string;
   initialStart?: string;
   initialEnd?: string;
-  initialProductId?: string;
   title?: string;
   showRepeat?: boolean;
   onClose: () => void;
   onSubmit: (payload: {
     startTime: string;
     endTime: string;
-    productId: string;
     repeat: SlotRepeatRule;
   }) => Promise<void>;
 };
@@ -49,7 +42,6 @@ export default function SellerOpenSlotModal({
   dateKey,
   initialStart = '14:00',
   initialEnd = '15:00',
-  initialProductId,
   title = '슬롯 열기',
   showRepeat = true,
   onClose,
@@ -60,37 +52,27 @@ export default function SellerOpenSlotModal({
   const [submitting, setSubmitting] = useState(false);
   const [startTime, setStartTime] = useState(initialStart);
   const [endTime, setEndTime] = useState(initialEnd);
-  const [productId, setProductId] = useState<string | null>(initialProductId ?? null);
   const [repeat, setRepeat] = useState<SlotRepeatRule>('NONE');
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       setLoadingProducts(true);
-      const list =
-        await sellerProductCatalogService.listActiveForBuyer(
-          SELLER_CATALOG_OWNER_ID
-        );
+      const list = await sellerProductCatalogService.listActiveForBuyer();
       if (mounted) {
         setProducts(list);
-        if (!initialProductId && list[0]) {
-          setProductId(list[0].id);
-        }
         setLoadingProducts(false);
       }
     })();
     return () => {
       mounted = false;
     };
-  }, [initialProductId]);
+  }, []);
 
   const handleSave = async () => {
-    if (!productId) {
-      return;
-    }
     setSubmitting(true);
     try {
-      await onSubmit({ startTime, endTime, productId, repeat });
+      await onSubmit({ startTime, endTime, repeat });
       onClose();
     } finally {
       setSubmitting(false);
@@ -122,37 +104,18 @@ export default function SellerOpenSlotModal({
           placeholderTextColor={COLORS.textPlaceholder}
         />
 
-        <Text style={styles.label}>예약 가능 상품 *</Text>
+        <Text style={styles.label}>예약 가능 상품</Text>
         {loadingProducts ? (
           <ActivityIndicator color={COLORS.primary} />
         ) : products.length === 0 ? (
           <Text style={styles.warn}>
-            판매 중인 상품이 없어요. 상품 관리에서 먼저 등록해 주세요.
+            판매 중인 상품이 없어요. 슬롯을 열어도 구매자가 예약할 수 없으니 상품 관리에서 먼저 등록해 주세요.
           </Text>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {products.map((p) => {
-              const selected = productId === p.id;
-              const kind = getProductKindOption(p.kind);
-              return (
-                <Pressable
-                  key={p.id}
-                  style={[styles.productChip, selected && styles.productChipOn]}
-                  onPress={() => setProductId(p.id)}
-                >
-                  <Text style={styles.productChipIcon}>{kind?.icon}</Text>
-                  <Text
-                    style={[
-                      styles.productChipText,
-                      selected && styles.productChipTextOn,
-                    ]}
-                  >
-                    {p.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <Text style={styles.info}>
+            {products.map((p) => p.name).join(' · ')}
+            {'\n'}구매자가 예약할 때 이 중에서 상품을 골라요.
+          </Text>
         )}
 
         {showRepeat ? (
@@ -185,9 +148,9 @@ export default function SellerOpenSlotModal({
         <Pressable
           style={[
             styles.saveBtn,
-            (submitting || !productId) && styles.saveBtnDisabled,
+            submitting && styles.saveBtnDisabled,
           ]}
-          disabled={submitting || !productId}
+          disabled={submitting}
           onPress={handleSave}
         >
           {submitting ? (
@@ -236,23 +199,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   warn: { fontSize: 13, color: COLORS.primary, marginBottom: 8 },
-  productChip: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginRight: 8,
-    alignItems: 'center',
-    minWidth: 88,
-  },
-  productChipOn: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-  },
-  productChipIcon: { fontSize: 20, marginBottom: 4 },
-  productChipText: { fontSize: 12, fontWeight: '700', color: COLORS.text },
-  productChipTextOn: { color: COLORS.primaryDark },
+  info: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 19, marginBottom: 8 },
   repeatRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   repeatChip: {
     paddingHorizontal: 12,

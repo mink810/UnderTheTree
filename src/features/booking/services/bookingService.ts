@@ -2,8 +2,7 @@ import { isUuid } from '@/features/seller/services/sellerAuthService';
 import { supabase } from '@/services/supabase';
 
 import { MOCK_BOOKINGS } from '../data/booking.mock';
-import { Booking, BookingStatus } from '../types/booking.types';
-import { CreateReservationInput } from '../mappers/reservationDbMapper';
+import { Booking } from '../types/booking.types';
 
 import { reviewSupabaseService } from '@/features/review/services/reviewSupabaseService';
 
@@ -13,9 +12,12 @@ const reviewWrittenIds = new Set<string>();
 let mockStore = [...MOCK_BOOKINGS];
 
 export const bookingService = {
-  async createReservationFromCheckout(
-    input: CreateReservationInput
-  ): Promise<string | null> {
+  /** 결제 성공 후 호출. 실패하면 ReservationError(사용자용 메시지) */
+  async createReservationFromCheckout(input: {
+    sellerId: string;
+    productId: string;
+    scheduleId: string;
+  }): Promise<string | null> {
     if (
       !isUuid(input.sellerId) ||
       !isUuid(input.productId) ||
@@ -24,7 +26,10 @@ export const bookingService = {
       return null;
     }
 
-    return reservationSupabaseService.createReservation(input);
+    return reservationSupabaseService.createReservation({
+      scheduleId: input.scheduleId,
+      productId: input.productId,
+    });
   },
 
   async getBookings(): Promise<Booking[]> {
@@ -65,11 +70,8 @@ export const bookingService = {
 
   async requestCancel(bookingId: string): Promise<Booking | undefined> {
     if (isUuid(bookingId)) {
-      const ok = await reservationSupabaseService.cancelReservation(bookingId);
-      if (ok) {
-        return this.getBookingById(bookingId);
-      }
-      return undefined;
+      await reservationSupabaseService.cancelReservation(bookingId);
+      return this.getBookingById(bookingId);
     }
 
     const index = mockStore.findIndex((item) => item.id === bookingId);
@@ -81,33 +83,6 @@ export const bookingService = {
       ...mockStore[index],
       status: 'CANCEL_REQUESTED',
     };
-    return mockStore[index];
-  },
-
-  async updateStatus(
-    bookingId: string,
-    status: BookingStatus
-  ): Promise<Booking | undefined> {
-    if (isUuid(bookingId)) {
-      const dbStatus =
-        status === 'CANCELLED' || status === 'CANCEL_REQUESTED'
-          ? 'CANCELED'
-          : status === 'COMPLETED'
-            ? 'COMPLETED'
-            : 'CONFIRMED';
-      await reservationSupabaseService.setReservationStatus(
-        bookingId,
-        dbStatus as 'CANCELED' | 'CONFIRMED' | 'COMPLETED'
-      );
-      return this.getBookingById(bookingId);
-    }
-
-    const index = mockStore.findIndex((item) => item.id === bookingId);
-    if (index < 0) {
-      return undefined;
-    }
-
-    mockStore[index] = { ...mockStore[index], status };
     return mockStore[index];
   },
 

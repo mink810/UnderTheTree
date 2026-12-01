@@ -17,6 +17,7 @@ import { bookingService } from '@/features/booking/services/bookingService';
 import { ReservationTabKey } from '@/features/booking/types/booking.types';
 import { filterBookingsByTab } from '@/features/booking/utils/bookingStatus';
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
 /** BUY-015 예약 목록 */
 export default function BUY015Screen() {
@@ -30,7 +31,15 @@ export default function BUY015Screen() {
   );
 
   const handleCancelRequest = async (bookingId: string) => {
-    await bookingService.requestCancel(bookingId);
+    try {
+      await bookingService.requestCancel(bookingId);
+      appAlert('취소 완료', '예약이 취소되었어요.');
+    } catch (e) {
+      appAlert(
+        '취소 실패',
+        e instanceof Error ? e.message : '잠시 후 다시 시도해 주세요.'
+      );
+    }
     refresh();
   };
 

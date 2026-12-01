@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   StyleSheet,
@@ -20,6 +19,7 @@ import {
   getStatusSectionLabel,
 } from '../utils/bookingStatus';
 import { COLORS } from '../../../constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
 type Props = {
   booking: Booking;
@@ -48,7 +48,7 @@ export default function ReservationListCard({
 
   const openChat = () => {
     if (!chatAllowed) {
-      Alert.alert(
+      appAlert(
         '대화 불가',
         '예약일이 지나 대화방 이용이 제한되었어요. 문의가 필요하면 고객센터를 이용해 주세요.'
       );
@@ -78,9 +78,9 @@ export default function ReservationListCard({
   };
 
   const confirmCancel = () => {
-    Alert.alert(
-      '예약 취소 요청',
-      '예약을 취소 요청할까요? 취소·환불 정책에 따라 처리됩니다.',
+    appAlert(
+      '예약 취소',
+      '예약을 취소할까요? 취소·환불 정책에 따라 처리됩니다.',
       [
         { text: '닫기', style: 'cancel' },
         {
@@ -177,7 +177,8 @@ export default function ReservationListCard({
         <View style={styles.info}>
           <Text style={styles.productName}>{booking.productName}</Text>
           <Text style={styles.seller}>
-            {booking.sellerNickname} · {booking.sellerAge}세
+            {booking.sellerNickname}
+            {booking.sellerAge > 0 ? ` · ${booking.sellerAge}세` : ''}
           </Text>
           <Text style={styles.schedule}>
             {formatBookingScheduleShort(booking)}

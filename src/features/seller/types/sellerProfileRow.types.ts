@@ -12,4 +12,6 @@ export type SellerProfileRow = {
   created_at: string;
   updated_at: string;
   users?: { birth_date: string | null } | null;
+  /** get_seller_ages()로 받은 만 나이 (users 조인이 막힌 경우) */
+  public_age?: number | null;
 };

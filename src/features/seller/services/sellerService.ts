@@ -4,6 +4,7 @@ import { reviewService } from '@/features/review/services/reviewService';
 import { supabase } from '@/services/supabase';
 
 import { mapRowToSeller } from '../mappers/sellerProfileMapper';
+import { getSellerAges } from './sellerAgeService';
 import { Seller } from '../types/seller.types';
 import { SellerProfileRow } from '../types/sellerProfileRow.types';
 
@@ -53,7 +54,18 @@ async function fetchWithBirthFallback(
     return [];
   }
 
-  return rowList(data);
+  const list = rowList(data);
+  // 구매자는 users를 못 읽어서 birth_date가 비어 있음 → 나이만 따로 받아옴
+  const missing = list.filter((r) => !r.users?.birth_date).map((r) => r.seller_id);
+  if (missing.length > 0) {
+    const ages = await getSellerAges(missing);
+    for (const row of list) {
+      if (ages.has(row.seller_id)) {
+        row.public_age = ages.get(row.seller_id);
+      }
+    }
+  }
+  return list;
 }
 
 export const sellerService = {

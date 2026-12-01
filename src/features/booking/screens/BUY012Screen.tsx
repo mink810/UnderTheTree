@@ -18,6 +18,7 @@ import ConfirmSectionCard from '@/features/booking/components/ConfirmSectionCard
 import PaymentMethodSelector from '@/features/booking/components/PaymentMethodSelector';
 import { sellerProductService } from '@/features/booking/services/sellerProductService';
 import { mockPaymentService } from '@/features/booking/services/mockPaymentService';
+import { ReservationError } from '@/features/booking/services/reservationSupabaseService';
 import { BookingConfirmation } from '@/features/booking/types/booking-confirmation.types';
 import {
   PaymentLifecycleStatus,
@@ -163,33 +164,33 @@ export default function BUY012Screen() {
       );
 
       if (result.status === 'PAID') {
-        setPaymentStatus('PAID');
-
         let resolvedBookingId = result.bookingId;
 
-        if (
-          confirmation.scheduleId &&
-          isUuid(confirmation.scheduleId) &&
-          product
-        ) {
-          const reservationId =
-            await bookingService.createReservationFromCheckout({
-              sellerId: confirmation.sellerId,
-              productId: confirmation.productId,
-              scheduleId: confirmation.scheduleId,
-              productName: product.name,
-              date: confirmation.date,
-              startTime: confirmation.startTime,
-              endTime: confirmation.endTime,
-              durationMinutes: confirmation.durationMinutes,
-              totalPrice: confirmation.totalAmount,
-              status: 'CONFIRMED',
-            });
-
-          if (reservationId) {
-            resolvedBookingId = reservationId;
+        if (confirmation.scheduleId && isUuid(confirmation.scheduleId)) {
+          // 서버가 슬롯을 잠그고 예약 생성. 그 사이 슬롯이 마감됐으면 여기서 실패
+          // (현재 결제는 mock — 실제 PG 연동 시 이 경우 결제 취소·환불 필요)
+          try {
+            const reservationId =
+              await bookingService.createReservationFromCheckout({
+                sellerId: confirmation.sellerId,
+                productId: confirmation.productId,
+                scheduleId: confirmation.scheduleId,
+              });
+            if (reservationId) {
+              resolvedBookingId = reservationId;
+            }
+          } catch (e) {
+            setPaymentStatus('FAILED');
+            setFailureMessage(
+              e instanceof ReservationError
+                ? e.message
+                : '예약을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            );
+            return;
           }
         }
+
+        setPaymentStatus('PAID');
 
         router.replace({
           pathname: '/booking/[sellerId]/complete',

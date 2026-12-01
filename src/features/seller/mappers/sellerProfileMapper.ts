@@ -45,7 +45,7 @@ export function mapRowToSeller(
   return {
     id: row.seller_id,
     nickname: row.display_name,
-    age: computeAge(birthDate),
+    age: row.public_age ?? computeAge(birthDate),
     region: row.region,
     imageUrl: row.profile_image?.trim() || DEFAULT_PROFILE_IMAGE,
     rating: 0,

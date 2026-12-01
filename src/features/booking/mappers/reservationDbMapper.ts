@@ -1,5 +1,4 @@
 import { createReservationNumber } from '../utils/bookingComplete';
-import { localDateTimeToIso } from './scheduleDbMapper';
 import { Booking, BookingStatus } from '../types/booking.types';
 import { ReservationRow } from '../types/reservationRow.types';
 import { formatDateKey, pad2 } from '../utils/time';
@@ -67,33 +66,3 @@ export function mapReservationRowToBooking(
   };
 }
 
-export type CreateReservationInput = {
-  sellerId: string;
-  productId: string;
-  scheduleId: string;
-  productName: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  durationMinutes: number;
-  totalPrice: number;
-  status?: 'PENDING' | 'CONFIRMED';
-};
-
-export function buildReservationInsert(
-  buyerId: string,
-  input: CreateReservationInput
-) {
-  return {
-    buyer_id: buyerId,
-    seller_id: input.sellerId,
-    product_id: input.productId,
-    schedule_id: input.scheduleId,
-    product_name: input.productName,
-    start_at: localDateTimeToIso(input.date, input.startTime),
-    end_at: localDateTimeToIso(input.date, input.endTime),
-    duration_minutes: input.durationMinutes,
-    total_price: input.totalPrice,
-    reservation_status: input.status ?? 'CONFIRMED',
-  };
-}

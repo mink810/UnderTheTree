@@ -12,6 +12,8 @@ export default function SellerLayout() {
       <Stack.Screen name="schedule" />
       <Stack.Screen name="reservations" />
       <Stack.Screen name="settings" />
+      <Stack.Screen name="chats" />
+      <Stack.Screen name="chat/[reservationId]" />
     </Stack>
   );
 }

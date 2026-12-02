@@ -55,7 +55,7 @@ export default function ReservationListCard({
     if (!chatAllowed) {
       appAlert(
         '대화 불가',
-        '예약일이 지나 대화방 이용이 제한되었어요. 문의가 필요하면 고객센터를 이용해 주세요.'
+        '대화 기간(데이트 종료 후 24시간)이 끝났어요. 지난 대화는 대화 탭에서 볼 수 있어요.'
       );
       return;
     }

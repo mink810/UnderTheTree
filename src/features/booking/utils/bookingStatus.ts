@@ -114,13 +114,15 @@ export function canAccessBookingChat(
   booking: Booking,
   now: Date = new Date()
 ): boolean {
-  if (booking.status !== 'CONFIRMED') {
+  // 서버 chat_can_send()와 같은 기준: 확정·이용 완료, 데이트 종료 24시간 후까지
+  if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') {
     return false;
   }
-
+  if (booking.endAt) {
+    return now.getTime() <= new Date(booking.endAt).getTime() + 24 * 60 * 60 * 1000;
+  }
   const chatCutoff = addDays(parseDateKey(booking.date), 1);
   chatCutoff.setHours(0, 0, 0, 0);
-
   return now < chatCutoff;
 }
 

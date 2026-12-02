@@ -138,7 +138,17 @@ export default function SELL021Screen() {
   ];
 
   const confirmedActions = (r: SellerReservation): SellerReservationAction[] => {
-    const list: SellerReservationAction[] = [];
+    const list: SellerReservationAction[] = [
+      {
+        label: '대화하기',
+        tone: 'primary',
+        onPress: () =>
+          router.push({
+            pathname: '/seller/chat/[reservationId]',
+            params: { reservationId: r.id },
+          }),
+      },
+    ];
     if (canSellerConfirmMeeting(r)) {
       list.push({
         label: r.buyerMet ? '만났어요 (구매자 확인 완료)' : '만났어요',

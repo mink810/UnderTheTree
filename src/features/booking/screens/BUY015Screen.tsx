@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { goBackOr } from '@/utils/goBackOr';
 
 import ReservationListCard from '@/features/booking/components/ReservationListCard';
 import ReservationTabFilter from '@/features/booking/components/ReservationTabFilter';
@@ -46,7 +47,7 @@ export default function BUY015Screen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} style={styles.back}>
+        <Pressable onPress={() => goBackOr(router, '/my')} style={styles.back}>
           <Text style={styles.backIcon}>←</Text>
         </Pressable>
         <Text style={styles.headerTitle}>예약 내역</Text>
@@ -82,6 +83,7 @@ export default function BUY015Screen() {
               <ReservationListCard
                 booking={item}
                 onCancelRequest={handleCancelRequest}
+                onRefresh={refresh}
               />
             )}
             contentContainerStyle={styles.list}

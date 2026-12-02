@@ -1,4 +1,5 @@
 export type BookingStatus =
+  | 'PENDING_APPROVAL'
   | 'CONFIRMED'
   | 'COMPLETED'
   | 'CANCEL_REQUESTED'
@@ -22,6 +23,13 @@ export interface Booking {
   totalAmount: number;
   status: BookingStatus;
   reviewWritten: boolean;
+  /** DB 예약만: 만남 확인 · 취소 정보 */
+  startAt?: string;
+  endAt?: string;
+  buyerMet?: boolean;
+  sellerMet?: boolean;
+  canceledBy?: 'BUYER' | 'SELLER_REJECT' | 'SELLER_CANCEL' | 'SYSTEM' | null;
+  cancelReason?: string | null;
 }
 
 export type ReservationTabKey = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'CANCELLED';

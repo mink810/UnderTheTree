@@ -8,6 +8,6 @@ export interface BookingComplete {
   endTime: string;
   totalAmount: number;
   paymentStatus: 'PAID';
-  bookingStatus: 'CONFIRMED';
+  bookingStatus: 'PENDING_APPROVAL' | 'CONFIRMED';
   paymentId: string;
 }

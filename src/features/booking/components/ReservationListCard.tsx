@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   Pressable,
@@ -12,6 +12,7 @@ import { Booking } from '../types/booking.types';
 import {
   bookingToDetailParams,
   canAccessBookingChat,
+  canConfirmMeeting,
   canRequestCancel,
   formatBookingScheduleShort,
   getBadgeTone,
@@ -20,6 +21,7 @@ import {
 } from '../utils/bookingStatus';
 import { COLORS } from '../../../constants/colors';
 import { appAlert } from '@/utils/appAlert';
+import { reservationSupabaseService } from '../services/reservationSupabaseService';
 
 type Props = {
   booking: Booking;
@@ -30,7 +32,10 @@ type Props = {
 export default function ReservationListCard({
   booking,
   onCancelRequest,
+  onRefresh,
 }: Props) {
+  const [confirming, setConfirming] = useState(false);
+  const meetingAllowed = canConfirmMeeting(booking) && !booking.buyerMet;
   const router = useRouter();
   const badgeTone = getBadgeTone(booking.status);
   const chatAllowed = canAccessBookingChat(booking);
@@ -92,11 +97,62 @@ export default function ReservationListCard({
     );
   };
 
+  const confirmMeeting = () => {
+    appAlert(
+      '만남 확인',
+      '판매자를 만나셨나요? 양쪽 모두 확인하면 데이트 시간이 끝난 뒤 이용 완료로 처리돼요.',
+      [
+        { text: '닫기', style: 'cancel' },
+        {
+          text: '만났어요',
+          onPress: async () => {
+            setConfirming(true);
+            try {
+              await reservationSupabaseService.confirmMeeting(booking.id);
+              onRefresh?.();
+            } catch (e) {
+              appAlert(
+                '만남 확인 실패',
+                e instanceof Error ? e.message : '잠시 후 다시 시도해 주세요.'
+              );
+            } finally {
+              setConfirming(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const renderActions = () => {
     switch (booking.status) {
+      case 'PENDING_APPROVAL':
+        return (
+          <>
+            <Pressable style={styles.secondaryBtn} onPress={openDetail}>
+              <Text style={styles.secondaryBtnText}>예약 상세</Text>
+            </Pressable>
+            {cancelAllowed ? (
+              <Pressable style={styles.secondaryBtn} onPress={confirmCancel}>
+                <Text style={styles.secondaryBtnText}>예약 요청 취소</Text>
+              </Pressable>
+            ) : null}
+          </>
+        );
       case 'CONFIRMED':
         return (
           <>
+            {meetingAllowed ? (
+              <Pressable
+                style={[styles.meetBtn, confirming && styles.btnDisabled]}
+                disabled={confirming}
+                onPress={confirmMeeting}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {booking.sellerMet ? '만났어요 (판매자 확인 완료)' : '만났어요'}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable style={styles.secondaryBtn} onPress={openDetail}>
               <Text style={styles.secondaryBtnText}>예약 상세</Text>
             </Pressable>
@@ -188,6 +244,22 @@ export default function ReservationListCard({
           </Text>
         </View>
       </View>
+
+      {booking.status === 'PENDING_APPROVAL' ? (
+        <Text style={styles.note}>
+          판매자가 승인하면 예약이 확정돼요. 시작 시간까지 승인이 없으면 자동으로 만료돼요.
+        </Text>
+      ) : null}
+      {booking.status === 'CONFIRMED' && booking.buyerMet ? (
+        <Text style={styles.note}>
+          {booking.sellerMet
+            ? '양쪽 모두 만남을 확인했어요. 데이트 시간이 끝나면 이용 완료로 바뀌어요.'
+            : '만남 확인 완료 · 판매자 확인을 기다리고 있어요.'}
+        </Text>
+      ) : null}
+      {booking.status === 'CANCELLED' && booking.cancelReason ? (
+        <Text style={styles.note}>사유: {booking.cancelReason}</Text>
+      ) : null}
 
       <View style={styles.actions}>{renderActions()}</View>
     </Pressable>
@@ -314,6 +386,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: COLORS.white,
+  },
+  meetBtn: {
+    width: '100%',
+    height: 42,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.success,
+  },
+  note: {
+    marginTop: 10,
+    fontSize: 12,
+    lineHeight: 18,
+    color: COLORS.textSecondary,
   },
   btnDisabled: {
     opacity: 0.55,

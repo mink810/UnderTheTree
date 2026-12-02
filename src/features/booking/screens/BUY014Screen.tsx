@@ -38,6 +38,7 @@ export default function BUY014Screen() {
   const params = useLocalSearchParams<Record<string, string>>();
 
   const booking = useMemo(() => parseBookingCompleteParams(params), [params]);
+  const pending = booking?.bookingStatus === 'PENDING_APPROVAL';
 
   const [seller, setSeller] = useState<Seller | null>(null);
   const [product, setProduct] = useState<SellerProduct | null>(null);
@@ -127,9 +128,13 @@ export default function BUY014Screen() {
           <View style={styles.successIconWrap}>
             <Text style={styles.successIcon}>✓</Text>
           </View>
-          <Text style={styles.successTitle}>예약이 완료되었어요!</Text>
+          <Text style={styles.successTitle}>
+            {pending ? '예약 요청이 완료되었어요!' : '예약이 완료되었어요!'}
+          </Text>
           <Text style={styles.successSub}>
-            결제가 정상적으로 처리되었습니다.
+            {pending
+              ? '결제가 처리되었어요. 판매자가 승인하면 예약이 확정돼요.'
+              : '결제가 정상적으로 처리되었습니다.'}
           </Text>
         </View>
 
@@ -144,7 +149,9 @@ export default function BUY014Screen() {
           </View>
 
           <View style={styles.statusBadge}>
-            <Text style={styles.statusBadgeText}>예약 확정</Text>
+            <Text style={styles.statusBadgeText}>
+              {pending ? '승인 대기' : '예약 확정'}
+            </Text>
           </View>
 
           <View style={styles.divider} />

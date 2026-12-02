@@ -18,6 +18,10 @@ export type ReservationRow = {
   duration_minutes: number;
   total_price: number;
   reservation_status: ReservationStatusDb;
+  buyer_met_at?: string | null;
+  seller_met_at?: string | null;
+  canceled_by?: 'BUYER' | 'SELLER_REJECT' | 'SELLER_CANCEL' | 'SYSTEM' | null;
+  cancel_reason?: string | null;
   created_at: string;
   seller_profiles?: { display_name: string } | { display_name: string }[] | null;
 };

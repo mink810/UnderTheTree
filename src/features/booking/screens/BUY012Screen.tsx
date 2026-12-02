@@ -205,7 +205,7 @@ export default function BUY012Screen() {
               result.bookingId
             ),
             paymentStatus: 'PAID',
-            bookingStatus: 'CONFIRMED',
+            bookingStatus: 'PENDING_APPROVAL',
           },
         });
         return;

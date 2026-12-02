@@ -39,7 +39,8 @@ export function parseBookingCompleteParams(
     endTime: params.endTime,
     totalAmount: Number(params.totalAmount ?? 0),
     paymentStatus: 'PAID',
-    bookingStatus: 'CONFIRMED',
+    bookingStatus:
+      params.bookingStatus === 'CONFIRMED' ? 'CONFIRMED' : 'PENDING_APPROVAL',
     paymentId: params.paymentId,
   };
 }

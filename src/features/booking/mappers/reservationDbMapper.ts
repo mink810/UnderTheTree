@@ -27,6 +27,7 @@ function mapStatus(status: ReservationRow['reservation_status']): BookingStatus 
     case 'NO_SHOW':
       return 'DISPUTED';
     case 'PENDING':
+      return 'PENDING_APPROVAL';
     case 'CONFIRMED':
     default:
       return 'CONFIRMED';
@@ -63,6 +64,12 @@ export function mapReservationRowToBooking(
     totalAmount: row.total_price,
     status: mapStatus(row.reservation_status),
     reviewWritten,
+    startAt: row.start_at,
+    endAt: row.end_at,
+    buyerMet: Boolean(row.buyer_met_at),
+    sellerMet: Boolean(row.seller_met_at),
+    canceledBy: row.canceled_by ?? null,
+    cancelReason: row.cancel_reason ?? null,
   };
 }
 

@@ -22,7 +22,9 @@ export function filterBookingsByTab(
 ): Booking[] {
   switch (tab) {
     case 'UPCOMING':
-      return bookings.filter((b) => b.status === 'CONFIRMED');
+      return bookings.filter(
+        (b) => b.status === 'CONFIRMED' || b.status === 'PENDING_APPROVAL'
+      );
     case 'COMPLETED':
       return bookings.filter((b) => b.status === 'COMPLETED');
     case 'CANCELLED':
@@ -34,14 +36,14 @@ export function filterBookingsByTab(
 
 export function getStatusSectionLabel(status: BookingStatus): string {
   switch (status) {
+    case 'PENDING_APPROVAL':
+      return '예약 예정';
     case 'CONFIRMED':
       return '예약 예정';
     case 'COMPLETED':
       return '이용 완료';
     case 'CANCEL_REQUESTED':
       return '취소 처리 중';
-    case 'CANCELLED':
-      return '취소 완료';
     case 'REFUND_PENDING':
       return '환불 진행 중';
     case 'REFUNDED':
@@ -55,14 +57,28 @@ export function getStatusSectionLabel(status: BookingStatus): string {
 
 export function getStatusBadgeLabel(booking: Booking): string {
   switch (booking.status) {
+    case 'PENDING_APPROVAL':
+      return '승인 대기';
     case 'CONFIRMED':
+      if (booking.buyerMet && booking.sellerMet) {
+        return '만남 확인 완료';
+      }
       return '예약 확정';
+    case 'CANCELLED':
+      if (booking.canceledBy === 'SELLER_REJECT') {
+        return '판매자 거절';
+      }
+      if (booking.canceledBy === 'SELLER_CANCEL') {
+        return '판매자 취소';
+      }
+      if (booking.canceledBy === 'SYSTEM') {
+        return '승인 기한 만료';
+      }
+      return '취소 완료';
     case 'COMPLETED':
       return booking.reviewWritten ? '후기 작성 완료' : '후기 작성 가능';
     case 'CANCEL_REQUESTED':
       return '취소 처리 중';
-    case 'CANCELLED':
-      return '취소 완료';
     case 'REFUND_PENDING':
       return '환불 진행 중';
     case 'REFUNDED':
@@ -83,7 +99,11 @@ export function getBadgeTone(
   if (status === 'COMPLETED') {
     return 'neutral';
   }
-  if (status === 'CANCEL_REQUESTED' || status === 'REFUND_PENDING') {
+  if (
+    status === 'CANCEL_REQUESTED' ||
+    status === 'REFUND_PENDING' ||
+    status === 'PENDING_APPROVAL'
+  ) {
     return 'warning';
   }
   return 'muted';
@@ -104,11 +124,24 @@ export function canAccessBookingChat(
   return now < chatCutoff;
 }
 
+/** 만났어요: 확정 예약, 시작 30분 전 ~ 종료 24시간 후 (서버와 같은 기준) */
+export function canConfirmMeeting(
+  booking: Booking,
+  now: Date = new Date()
+): boolean {
+  if (booking.status !== 'CONFIRMED' || !booking.startAt || !booking.endAt) {
+    return false;
+  }
+  const opens = new Date(booking.startAt).getTime() - 30 * 60 * 1000;
+  const closes = new Date(booking.endAt).getTime() + 24 * 60 * 60 * 1000;
+  return now.getTime() >= opens && now.getTime() <= closes;
+}
+
 export function canRequestCancel(
   booking: Booking,
   now: Date = new Date()
 ): boolean {
-  if (booking.status !== 'CONFIRMED') {
+  if (booking.status !== 'CONFIRMED' && booking.status !== 'PENDING_APPROVAL') {
     return false;
   }
 
@@ -138,7 +171,7 @@ export function bookingToDetailParams(
     status: booking.status,
     reviewWritten: booking.reviewWritten ? '1' : '0',
     paymentStatus: 'PAID',
-    bookingStatus: booking.status === 'CONFIRMED' ? 'CONFIRMED' : 'CONFIRMED',
+    bookingStatus: booking.status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : 'CONFIRMED',
     paymentId: `pay_${booking.id}`,
   };
 }

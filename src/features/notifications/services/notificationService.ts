@@ -8,7 +8,7 @@ import { notificationSupabaseService } from './notificationSupabaseService';
 
 let mockStore = [...MOCK_NOTIFICATIONS];
 
-async function useDb(): Promise<boolean> {
+async function shouldUseDb(): Promise<boolean> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -17,7 +17,7 @@ async function useDb(): Promise<boolean> {
 
 export const notificationService = {
   async getNotifications(): Promise<AppNotification[]> {
-    if (await useDb()) {
+    if (await shouldUseDb()) {
       const fromDb = await notificationSupabaseService.listForCurrentUser();
       if (fromDb.length > 0) {
         return fromDb;
@@ -34,7 +34,7 @@ export const notificationService = {
   async getNotificationById(
     id: string
   ): Promise<AppNotification | undefined> {
-    if (isUuid(id) && (await useDb())) {
+    if (isUuid(id) && (await shouldUseDb())) {
       const row = await notificationSupabaseService.getById(id);
       if (row) {
         return row;
@@ -45,7 +45,7 @@ export const notificationService = {
   },
 
   async getUnreadCount(): Promise<number> {
-    if (await useDb()) {
+    if (await shouldUseDb()) {
       const items = await notificationSupabaseService.listForCurrentUser();
       return items.filter((item) => !item.isRead).length;
     }
@@ -54,7 +54,7 @@ export const notificationService = {
   },
 
   async markAsRead(id: string): Promise<void> {
-    if (isUuid(id) && (await useDb())) {
+    if (isUuid(id) && (await shouldUseDb())) {
       await notificationSupabaseService.markAsRead(id);
       return;
     }
@@ -65,7 +65,7 @@ export const notificationService = {
   },
 
   async markAllAsRead(): Promise<void> {
-    if (await useDb()) {
+    if (await shouldUseDb()) {
       await notificationSupabaseService.markAllAsRead();
       return;
     }

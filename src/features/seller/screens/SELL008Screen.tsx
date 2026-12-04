@@ -12,6 +12,7 @@ type SellerMyMenuRoute =
   | '/seller/schedule'
   | '/seller/reservations'
   | '/seller/chats'
+  | '/notifications'
   | '/seller/settings';
 
 /** SELL-008 판매자 마이페이지 */
@@ -25,6 +26,7 @@ export default function SELL008Screen() {
     { label: '일정 관리', route: '/seller/schedule' },
     { label: '예약 관리', route: '/seller/reservations' },
     { label: '대화', route: '/seller/chats' },
+    { label: '알림', route: '/notifications' },
     { label: '설정', route: '/seller/settings' },
   ];
 

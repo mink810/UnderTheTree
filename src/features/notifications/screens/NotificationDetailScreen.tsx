@@ -17,6 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { bookingToDetailParams } from '@/features/booking/utils/bookingStatus';
 import { bookingService } from '@/features/booking/services/bookingService';
 import { notificationService } from '@/features/notifications/services/notificationService';
+import { notificationSupabaseService } from '@/features/notifications/services/notificationSupabaseService';
 import { AppNotification } from '@/features/notifications/types/notification.types';
 import {
   formatBookingDateLabel,
@@ -46,6 +47,7 @@ export default function NotificationDetailScreen() {
     null
   );
   const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState<'BUYER' | 'SELLER' | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -64,6 +66,12 @@ export default function NotificationDetailScreen() {
 
         if (!data.isRead) {
           await notificationService.markAsRead(data.id);
+        }
+
+        const reservationId = data.metadata?.bookingId ?? data.targetId;
+        if (reservationId && data.targetType !== 'NONE') {
+          const r = await notificationSupabaseService.getReservationRole(reservationId);
+          if (mounted) setRole(r);
         }
 
         setNotification({ ...data, isRead: true });
@@ -87,6 +95,19 @@ export default function NotificationDetailScreen() {
     const meta = notification.metadata;
     const bookingId =
       meta?.bookingId ?? notification.targetId ?? meta?.chatRoomId;
+
+    // 판매자로 받은 알림은 판매자 화면으로
+    if (role === 'SELLER' && bookingId) {
+      if (notification.targetType === 'CHAT_ROOM') {
+        router.push({
+          pathname: '/seller/chat/[reservationId]',
+          params: { reservationId: bookingId },
+        });
+      } else {
+        router.push('/seller/reservations');
+      }
+      return;
+    }
 
     switch (notification.targetType) {
       case 'BOOKING_DETAIL':
@@ -150,7 +171,10 @@ export default function NotificationDetailScreen() {
   }
 
   const meta = notification.metadata;
-  const actionLabel = getTargetActionLabel(notification.targetType);
+  const actionLabel =
+    role === 'SELLER' && notification.targetType === 'BOOKING_DETAIL'
+      ? '예약 관리로 이동'
+      : getTargetActionLabel(notification.targetType);
   const bottomInset = Math.max(insets.bottom, 12);
 
   return (

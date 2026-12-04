@@ -28,6 +28,25 @@ function rows(data: unknown): NotificationRow[] {
 }
 
 export const notificationSupabaseService = {
+  /** 알림의 예약에서 내가 구매자인지 판매자인지 (판매자 계정도 같은 알림함을 씀) */
+  async getReservationRole(
+    reservationId: string
+  ): Promise<'BUYER' | 'SELLER' | null> {
+    const userId = await requireUserId();
+    if (!userId) {
+      return null;
+    }
+    const { data, error } = await supabase
+      .from('reservations')
+      .select('buyer_id')
+      .eq('reservation_id', reservationId)
+      .maybeSingle();
+    if (error || !data) {
+      return null;
+    }
+    return (data as { buyer_id: string }).buyer_id === userId ? 'BUYER' : 'SELLER';
+  },
+
   async listForCurrentUser(): Promise<AppNotification[]> {
     const userId = await requireUserId();
     if (!userId) {

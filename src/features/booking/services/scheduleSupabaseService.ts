@@ -7,7 +7,7 @@ import {
 } from '../mappers/scheduleDbMapper';
 import { AvailableSlot } from '../types/availability.types';
 import { ScheduleRow } from '../types/scheduleRow.types';
-import { addDays, formatDateKey, parseDateKey, startOfDay } from '../utils/time';
+import { addDays, formatDateKey, parseDateKey } from '../utils/time';
 
 import { SellerScheduleSlot } from '@/features/seller/types/seller-schedule.types';
 
@@ -29,14 +29,16 @@ function rows(data: unknown): ScheduleRow[] {
 
 export const scheduleSupabaseService = {
   async listOpenSlotsForBuyer(sellerId: string): Promise<AvailableSlot[]> {
-    const from = startOfDay(new Date()).toISOString();
+    // 서버(prepare_payment)는 시작 시각이 지난 슬롯을 SCHEDULE_PAST로 거절하므로
+    // 아직 시작하지 않은 슬롯만 보여 준다.
+    const now = new Date().toISOString();
 
     const { data, error } = await supabase
       .from('seller_schedules')
       .select(SCHEDULE_SELECT)
       .eq('seller_id', sellerId)
       .eq('schedule_status', OPEN)
-      .gte('end_at', from)
+      .gt('start_at', now)
       .order('start_at', { ascending: true });
 
     if (error) {

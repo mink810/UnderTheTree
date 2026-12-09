@@ -48,6 +48,24 @@ export function isValidBirthDate(value: string): boolean {
   );
 }
 
+/** 가입 가능 최소 나이 (만 나이). 서버 가입 트리거도 같은 기준으로 막는다. */
+export const SIGNUP_MIN_AGE = 19;
+export const UNDER_AGE_MESSAGE = '만 19세 이상만 가입할 수 있어요.';
+
+/** 생년월일(YYYY-MM-DD) 기준 오늘 만 나이 */
+export function ageFromBirthDate(value: string, now = new Date()): number {
+  const [y, m, d] = value.trim().split('-').map(Number);
+  let age = now.getFullYear() - y;
+  if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) {
+    age -= 1;
+  }
+  return age;
+}
+
+export function isOldEnoughToSignUp(value: string, now = new Date()): boolean {
+  return ageFromBirthDate(value, now) >= SIGNUP_MIN_AGE;
+}
+
 export type SignUpFormValidationInput = {
   loginId: string;
   nickname: string;
@@ -118,6 +136,9 @@ export function validateSignUpForm(
 
   if (!birthDate || !isValidBirthDate(birthDate)) {
     return { ok: false, message: '생년월일을 모두 선택해 주세요.' };
+  }
+  if (!isOldEnoughToSignUp(birthDate)) {
+    return { ok: false, message: UNDER_AGE_MESSAGE };
   }
 
   if (!input.phone.trim()) {

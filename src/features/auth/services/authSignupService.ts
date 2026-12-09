@@ -14,6 +14,7 @@ import {
   SignUpResult,
 } from '../types/signup.types';
 import {
+  isOldEnoughToSignUp,
   isValidBirthDate,
   isValidEmail,
   isValidNickname,
@@ -21,6 +22,7 @@ import {
   isValidPhoneDigits,
   normalizePhone,
   passwordPolicyMessage,
+  UNDER_AGE_MESSAGE,
 } from '../utils/signupValidation';
 
 function fail(code: SignUpErrorCode, message: string): SignUpResult {
@@ -58,6 +60,10 @@ function mapSignUpAuthError(error: AuthError): string {
     lower.includes('apikey')
   ) {
     return '앱과 Supabase 연결 키가 맞지 않아요. `src/services/supabase.ts`의 anon(또는 publishable) 키를 확인해 주세요.';
+  }
+  // 가입 트리거의 나이 검사 (앱 검사를 우회한 경우)
+  if (lower.includes('under_age')) {
+    return UNDER_AGE_MESSAGE;
   }
   // 가입 트리거의 unique 위반 (중복확인 이후 다른 사람이 먼저 가입) — 가입 전체 롤백됨
   if (code === '23505' || lower.includes('duplicate key')) {
@@ -240,6 +246,9 @@ export const authSignupService = {
     }
     if (!isValidBirthDate(birthDate)) {
       return fail('INVALID_BIRTH_DATE', '생년월일을 YYYY-MM-DD 형식으로 입력해 주세요.');
+    }
+    if (!isOldEnoughToSignUp(birthDate)) {
+      return fail('UNDER_AGE', UNDER_AGE_MESSAGE);
     }
     if (!payload.agreements.serviceTerms || !payload.agreements.privacyPolicy) {
       return fail('TERMS_REQUIRED', '필수 약관에 동의해 주세요.');

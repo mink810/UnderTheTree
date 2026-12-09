@@ -30,6 +30,7 @@ export type SignUpErrorCode =
   | 'INVALID_EMAIL'
   | 'INVALID_PHONE'
   | 'INVALID_BIRTH_DATE'
+  | 'UNDER_AGE'
   | 'PHONE_NOT_VERIFIED'
   | 'PHONE_ALREADY_USED'
   | 'TERMS_REQUIRED'

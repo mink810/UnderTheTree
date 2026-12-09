@@ -13,7 +13,9 @@ export function useDiscovery(sellers: Seller[]) {
   const filteredSellers = useMemo(() => {
     const result = sellers.filter((seller) => {
       const regionMatch =
-        selectedRegion === '전체' || seller.region === selectedRegion;
+        selectedRegion === '전체' ||
+        // 판매자 지역은 '서울특별시 마포구'처럼 시·구까지 저장되므로 시·도 이름으로 앞부분을 비교한다.
+        seller.region.startsWith(selectedRegion);
 
       const ageMatch =
         seller.age === 0 ||

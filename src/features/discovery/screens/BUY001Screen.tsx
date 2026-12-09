@@ -18,7 +18,7 @@ import { useFavorites } from '@/features/favorites/hooks/useFavorites';
 import { useDiscovery, SortType } from '@/features/discovery/hooks/useDiscovery';
 import { COLORS } from '@/constants/colors';
 
-const REGIONS = ['전체', '서울', '경기', '인천', '부산', '대전', '광주'];
+const REGIONS = ['전체', '서울', '경기', '인천', '부산', '대구', '대전', '광주'];
 
 const SORTS: SortType[] = [
   '추천순',

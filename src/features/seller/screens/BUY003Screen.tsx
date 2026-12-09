@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -23,6 +22,19 @@ import SellerProductCard from '@/features/seller/components/SellerProductCard';
 import SellerReviewList from '@/features/seller/components/SellerReviewList';
 import { useFavorites } from '@/features/favorites/hooks/useFavorites';
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
+
+/** 판매자가 입력한 SNS 값(@아이디 또는 URL)을 열 수 있는 주소로 바꾼다. */
+function toSnsUrl(kind: 'instagram' | 'youtube', raw: string): string {
+  const value = raw.trim();
+  if (/^https?:\/\//i.test(value)) {
+    return value;
+  }
+  if (kind === 'instagram' && !value.includes('.')) {
+    return `https://www.instagram.com/${value.replace(/^@/, '')}`;
+  }
+  return `https://${value}`;
+}
 
 /** BUY-003 판매자 프로필 상세 */
 export default function BUY003Screen() {
@@ -70,20 +82,20 @@ export default function BUY003Screen() {
     };
   }, [sellerId]);
 
-  const openSns = async (url?: string) => {
-    if (!url) return;
+  const openSns = async (kind: 'instagram' | 'youtube', raw?: string) => {
+    if (!raw) return;
 
     try {
-      await Linking.openURL(url);
+      await Linking.openURL(toSnsUrl(kind, raw));
     } catch {
-      Alert.alert('안내', '링크를 열 수 없어요.');
+      appAlert('안내', '링크를 열 수 없어요.');
     }
   };
 
   const handleChat = () => {
-    Alert.alert(
+    appAlert(
       '대화하기',
-      '구매 전 대화 기능은 다음 개발 단계에서 연결할 예정이에요.'
+      '예약이 확정되면 판매자와 대화할 수 있어요. 예약 후 예약 내역에서 대화를 시작해 주세요.'
     );
   };
 
@@ -143,7 +155,7 @@ export default function BUY003Screen() {
           <Pressable
             style={styles.headerButton}
             onPress={() =>
-              Alert.alert('공유하기', '프로필 공유 기능은 추후 연결할게요.')
+              appAlert('공유하기', '프로필 공유 기능은 추후 연결할게요.')
             }
           >
             <Text style={styles.headerIcon}>↗</Text>
@@ -152,7 +164,7 @@ export default function BUY003Screen() {
           <Pressable
             style={styles.headerButton}
             onPress={() =>
-              Alert.alert('더보기', '신고 기능은 추후 연결할게요.')
+              appAlert('더보기', '신고 기능은 추후 연결할게요.')
             }
           >
             <Text style={styles.headerIcon}>⋯</Text>
@@ -292,7 +304,7 @@ export default function BUY003Screen() {
             {profile.snsLinks.instagram && (
               <Pressable
                 style={styles.snsButton}
-                onPress={() => openSns(profile.snsLinks.instagram)}
+                onPress={() => openSns('instagram', profile.snsLinks.instagram)}
               >
                 <Text style={styles.snsIcon}>◎</Text>
                 <Text style={styles.snsName}>Instagram</Text>
@@ -303,7 +315,7 @@ export default function BUY003Screen() {
             {profile.snsLinks.youtube && (
               <Pressable
                 style={styles.snsButton}
-                onPress={() => openSns(profile.snsLinks.youtube)}
+                onPress={() => openSns('youtube', profile.snsLinks.youtube)}
               >
                 <Text style={styles.youtubeIcon}>▶</Text>
                 <Text style={styles.snsName}>YouTube</Text>

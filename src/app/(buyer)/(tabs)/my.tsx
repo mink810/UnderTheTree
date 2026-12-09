@@ -1,5 +1,5 @@
-import SELL008Screen from '@/features/seller/screens/SELL008Screen';
+import BUY028Screen from '@/features/account/screens/BUY028Screen';
 
 export default function MyRoute() {
-  return <SELL008Screen />;
+  return <BUY028Screen />;
 }

@@ -4,6 +4,7 @@ import { useRouter, type Href } from 'expo-router';
 import { COLORS } from '@/constants/colors';
 import { authSessionService } from '@/features/auth/services/authSessionService';
 import { appAlert } from '@/utils/appAlert';
+import { goBackOr } from '@/utils/goBackOr';
 
 type SellerMyMenuRoute =
   | '/seller/profile'
@@ -79,6 +80,14 @@ export default function SELL008Screen() {
       ))}
 
       <Pressable
+        style={styles.switchBtn}
+        onPress={() => goBackOr(router, '/my')}
+        accessibilityRole="button"
+      >
+        <Text style={styles.switchText}>구매자 모드로 돌아가기</Text>
+      </Pressable>
+
+      <Pressable
         style={styles.logoutBtn}
         onPress={handleLogout}
         accessibilityRole="button"
@@ -150,8 +159,21 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: COLORS.textPlaceholder,
   },
-  logoutBtn: {
+  switchBtn: {
     marginTop: 28,
+    marginHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 24,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  switchText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.white,
+  },
+  logoutBtn: {
+    marginTop: 12,
     marginHorizontal: 20,
     paddingVertical: 14,
     borderRadius: 24,

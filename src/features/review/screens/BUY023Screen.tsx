@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -39,6 +38,7 @@ import {
 import { sellerService } from '@/features/seller/services/sellerService';
 import { Seller } from '@/features/seller/types/seller.types';
 import { COLORS } from '@/constants/colors';
+import { appAlert } from '@/utils/appAlert';
 
 function formatUsedDateLabel(dateKey: string): string {
   const date = parseDateKey(dateKey);
@@ -143,7 +143,7 @@ export default function BUY023Screen() {
     const validationError = validateReviewInput(rating, content);
 
     if (validationError) {
-      Alert.alert('입력 확인', validationError);
+      appAlert('입력 확인', validationError);
       return;
     }
 
@@ -162,7 +162,7 @@ export default function BUY023Screen() {
 
       await bookingService.markReviewWritten(booking.id, true);
 
-      Alert.alert('등록 완료', '소중한 후기가 등록되었어요.', [
+      appAlert('등록 완료', '소중한 후기가 등록되었어요.', [
         {
           text: '확인',
           onPress: () => router.replace('/reservations'),
@@ -173,10 +173,10 @@ export default function BUY023Screen() {
         error instanceof Error && error.message === 'DUPLICATE_REVIEW'
           ? '이미 작성한 후기가 있어요.'
           : error instanceof Error && error.message === 'CREATE_FAILED'
-            ? '후기 등록에 실패했어요. 로그인·예약 완료 상태·INSERT 정책을 확인해 주세요.'
+            ? '후기를 등록하지 못했어요. 이용 완료된 예약인지 확인해 주세요.'
             : '후기 등록에 실패했어요. 잠시 후 다시 시도해 주세요.';
 
-      Alert.alert('등록 실패', message);
+      appAlert('등록 실패', message);
     } finally {
       setSubmitting(false);
     }

@@ -4,6 +4,7 @@ export type ReviewRow = {
   buyer_id: string;
   seller_id: string;
   rating: number;
+  tags?: string[] | null;
   content: string | null;
   review_status: 'VISIBLE' | 'HIDDEN' | 'REPORTED';
   created_at: string;

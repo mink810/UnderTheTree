@@ -186,13 +186,22 @@ export default function BUY014Screen() {
 
         <View style={styles.chatCard}>
           <Text style={styles.chatTitle}>💬 판매자와 대화하기</Text>
-          <Text style={styles.chatBody}>
-            예약 관련 내용을 판매자와 이야기할 수 있어요. 대화 가능 기간은
-            예약 정책에 따라 적용됩니다.
-          </Text>
-          <Pressable style={styles.chatButton} onPress={openChat}>
-            <Text style={styles.chatButtonText}>대화하기</Text>
-          </Pressable>
+          {pending ? (
+            <Text style={styles.chatBody}>
+              판매자가 예약을 승인하면 대화할 수 있어요. 승인되면 알림으로
+              알려 드릴게요.
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.chatBody}>
+                예약 관련 내용을 판매자와 이야기할 수 있어요. 대화 가능 기간은
+                예약 정책에 따라 적용됩니다.
+              </Text>
+              <Pressable style={styles.chatButton} onPress={openChat}>
+                <Text style={styles.chatButtonText}>대화하기</Text>
+              </Pressable>
+            </>
+          )}
         </View>
 
         <Pressable style={styles.primaryButton} onPress={openDetail}>

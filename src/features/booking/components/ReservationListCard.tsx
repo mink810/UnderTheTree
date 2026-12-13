@@ -85,7 +85,7 @@ export default function ReservationListCard({
   const confirmCancel = () => {
     appAlert(
       '예약 취소',
-      '예약을 취소할까요? 취소·환불 정책에 따라 처리됩니다.',
+      '예약을 취소할까요? 취소한 예약은 되돌릴 수 없어요.',
       [
         { text: '닫기', style: 'cancel' },
         {

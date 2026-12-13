@@ -88,6 +88,7 @@ export const reviewService = {
         reservationId: input.bookingId,
         sellerId: input.sellerId,
         rating: input.rating,
+        tags: input.tags,
         content: input.content,
       });
 

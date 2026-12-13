@@ -40,7 +40,7 @@ export default function SellerGrid({
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>검색 결과가 없어요.</Text>
           <Text style={styles.emptyText}>
-            지역이나 나이 필터를 변경해 보세요.
+            검색어나 지역·나이 필터를 바꿔 보세요.
           </Text>
         </View>
       }

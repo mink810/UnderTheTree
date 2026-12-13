@@ -21,7 +21,7 @@ export function mapReviewRowToReview(row: ReviewRow): Review {
     sellerId: row.seller_id,
     buyerId: row.buyer_id,
     rating: row.rating,
-    tags: [],
+    tags: Array.isArray(row.tags) ? row.tags : [],
     content: row.content?.trim() ?? '',
     images: [],
     createdAt: row.created_at,

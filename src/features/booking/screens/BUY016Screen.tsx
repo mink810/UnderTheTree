@@ -20,9 +20,12 @@ import { Booking } from '@/features/booking/types/booking.types';
 import { ReservationHistoryItem } from '@/features/booking/types/reservationHistoryRow.types';
 import { isUuid } from '@/features/seller/services/sellerAuthService';
 import {
+  canAccessBookingChat,
+  canRequestCancel,
   getStatusBadgeLabel,
   getStatusSectionLabel,
 } from '@/features/booking/utils/bookingStatus';
+import { appAlert } from '@/utils/appAlert';
 import { formatKoreanDateOnly } from '@/features/booking/utils/time';
 import { COLORS } from '@/constants/colors';
 
@@ -33,6 +36,8 @@ export default function BUY016Screen() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [history, setHistory] = useState<ReservationHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [canceling, setCanceling] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -66,7 +71,7 @@ export default function BUY016Screen() {
     return () => {
       mounted = false;
     };
-  }, [bookingId]);
+  }, [bookingId, reloadKey]);
 
   if (loading) {
     return (
@@ -86,6 +91,54 @@ export default function BUY016Screen() {
       </SafeAreaView>
     );
   }
+
+  const chatVisible =
+    booking.status === 'CONFIRMED' || booking.status === 'COMPLETED';
+  const chatAllowed = canAccessBookingChat(booking);
+  const cancelAllowed = canRequestCancel(booking);
+
+  const openChat = () => {
+    if (!chatAllowed) {
+      appAlert(
+        '대화 불가',
+        '대화 기간(데이트 종료 후 24시간)이 끝났어요. 지난 대화는 대화 탭에서 볼 수 있어요.'
+      );
+      return;
+    }
+    router.push({
+      pathname: '/chat/[bookingId]',
+      params: {
+        bookingId: booking.id,
+        sellerId: booking.sellerId,
+        reservationNumber: booking.reservationNumber,
+      },
+    });
+  };
+
+  const confirmCancel = () => {
+    appAlert('예약 취소', '예약을 취소할까요? 취소한 예약은 되돌릴 수 없어요.', [
+      { text: '닫기', style: 'cancel' },
+      {
+        text: '취소 요청',
+        style: 'destructive',
+        onPress: async () => {
+          setCanceling(true);
+          try {
+            await bookingService.requestCancel(booking.id);
+            appAlert('취소 완료', '예약이 취소되었어요.');
+          } catch (e) {
+            appAlert(
+              '취소 실패',
+              e instanceof Error ? e.message : '잠시 후 다시 시도해 주세요.'
+            );
+          } finally {
+            setCanceling(false);
+            setReloadKey((k) => k + 1);
+          }
+        },
+      },
+    ]);
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -134,6 +187,32 @@ export default function BUY016Screen() {
             </Text>
           </View>
         </View>
+
+        {chatVisible || cancelAllowed ? (
+          <View style={styles.actions}>
+            {chatVisible ? (
+              <Pressable
+                style={[styles.chatBtn, !chatAllowed && styles.btnDisabled]}
+                onPress={openChat}
+              >
+                <Text style={styles.chatBtnText}>판매자와 대화하기</Text>
+              </Pressable>
+            ) : null}
+            {cancelAllowed ? (
+              <Pressable
+                style={[styles.cancelBtn, canceling && styles.btnDisabled]}
+                disabled={canceling}
+                onPress={confirmCancel}
+              >
+                <Text style={styles.cancelBtnText}>
+                  {booking.status === 'PENDING_APPROVAL'
+                    ? '예약 요청 취소'
+                    : '예약 취소 요청'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         {history.length > 0 ? (
           <View style={[styles.card, styles.historyCard]}>
@@ -285,6 +364,38 @@ const styles = StyleSheet.create({
   priceBold: {
     fontWeight: '900',
     fontSize: 16,
+  },
+  actions: {
+    gap: 10,
+  },
+  chatBtn: {
+    height: 50,
+    borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatBtnText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.white,
+  },
+  cancelBtn: {
+    height: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  btnDisabled: {
+    opacity: 0.5,
   },
   historyCard: {
     marginTop: 0,

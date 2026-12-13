@@ -15,6 +15,7 @@ const REVIEW_SELECT = `
   buyer_id,
   seller_id,
   rating,
+  tags,
   content,
   review_status,
   created_at,
@@ -95,6 +96,7 @@ export const reviewSupabaseService = {
     reservationId: string;
     sellerId: string;
     rating: number;
+    tags: string[];
     content: string;
   }): Promise<Review | null> {
     const buyerId = await requireBuyerId();
@@ -109,6 +111,7 @@ export const reviewSupabaseService = {
         buyer_id: buyerId,
         seller_id: input.sellerId,
         rating: input.rating,
+        tags: input.tags,
         content: input.content.trim(),
         review_status: 'VISIBLE',
       })

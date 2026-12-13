@@ -137,6 +137,21 @@ export default function BUY009Screen() {
 
   const selectedDateKey = selectedDate ? formatDateKey(selectedDate) : null;
 
+  // 앞으로 90일 안에 고를 수 있는 날짜가 하나도 없으면 안내 문구를 보여 준다
+  const hasOpenDate = useMemo(() => {
+    if (slotsLoading) {
+      return true;
+    }
+    for (let offset = 0; offset < 90; offset += 1) {
+      const candidate = new Date(today);
+      candidate.setDate(today.getDate() + offset);
+      if (isDateSelectable(candidate)) {
+        return true;
+      }
+    }
+    return false;
+  }, [slotsLoading, today, isDateSelectable]);
+
   const timeOptions = useMemo(
     () => getTimeOptions(selectedDateKey, selectedStartTime),
     [getTimeOptions, selectedDateKey, selectedStartTime]
@@ -284,6 +299,17 @@ export default function BUY009Screen() {
           canGoPrevMonth={canGoPrevMonth}
         />
 
+        {!hasOpenDate ? (
+          <View style={styles.emptyNotice}>
+            <Text style={styles.emptyNoticeTitle}>
+              지금은 예약 가능한 날짜가 없어요.
+            </Text>
+            <Text style={styles.emptyNoticeBody}>
+              판매자가 새 일정을 열면 예약할 수 있어요.
+            </Text>
+          </View>
+        ) : null}
+
         {selectedDateKey ? (
           <TimeSlotGrid
             dateLabel={formatKoreanDateLabel(selectedDateKey)}
@@ -391,6 +417,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: COLORS.text,
+  },
+  emptyNotice: {
+    marginTop: 16,
+    padding: 16,
+    borderRadius: 14,
+    backgroundColor: COLORS.surfaceGray,
+    alignItems: 'center',
+  },
+  emptyNoticeTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  emptyNoticeBody: {
+    marginTop: 6,
+    fontSize: 13,
+    color: COLORS.textSecondary,
   },
   summaryWrap: {
     position: 'absolute',

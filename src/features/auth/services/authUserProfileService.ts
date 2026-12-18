@@ -55,7 +55,7 @@ export async function upsertPublicUserProfile(
       ok: false,
       code: profileError.code,
       message:
-        '프로필 저장 권한이 없어요. docs/supabase-auth-policies.sql을 실행해 주세요.',
+        '프로필 저장 권한이 없어요. 이미 가입된 정보와 다르면 고객센터로 문의해 주세요.',
     };
   }
   if (profileError.code === '23505') {
@@ -112,8 +112,6 @@ export async function ensurePublicUserProfileFromAuthUser(
     phone_number: phone || null,
     birth_date: birthDate,
     marketing_opt_in: marketing,
-    role: 'BUYER',
-    account_status: 'ACTIVE',
   });
 
   if (!wrote.ok) {

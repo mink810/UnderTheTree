@@ -315,8 +315,6 @@ export const authSignupService = {
         phone_number: phone,
         birth_date: birthDate,
         marketing_opt_in: payload.agreements.marketing,
-        role: 'BUYER',
-        account_status: 'ACTIVE',
       });
 
       if (!profileWrite.ok) {

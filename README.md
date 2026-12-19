@@ -10,7 +10,15 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    npm install
    ```
 
-2. Start the app
+2. Set up environment variables
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   `.env`에 Supabase URL과 publishable key를 채웁니다 (`.env`는 git에 커밋되지 않음). EAS 빌드는 `.env` 대신 EAS 환경(development/preview/production)에 등록된 변수를 사용하며, `eas.json`의 각 빌드 프로필이 같은 이름의 환경을 사용합니다.
+
+3. Start the app
 
    ```bash
    npx expo start

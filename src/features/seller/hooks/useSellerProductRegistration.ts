@@ -8,6 +8,7 @@ import {
 import {
   SellerProductKind,
   SellerProductRegistrationDraft,
+  SellerRegistrableProductKind,
 } from '../types/seller-product-catalog.types';
 import { validateProductRegistration } from '../utils/sellerProductRegistrationValidation';
 
@@ -93,7 +94,7 @@ export function useSellerProductRegistration(productId?: string) {
   );
 
   const selectKind = useCallback(
-    (kind: SellerProductKind) => {
+    (kind: SellerRegistrableProductKind) => {
       if (isEditMode) {
         return;
       }

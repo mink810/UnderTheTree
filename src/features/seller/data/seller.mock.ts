@@ -10,7 +10,6 @@ export const MOCK_SELLERS: Seller[] = [
     rating: 4.9,
     reviewCount: 32,
     products: [
-      { type: 'phone', name: '전화 데이트', price: 10000 },
       { type: 'coffee', name: '커피 데이트', price: 50000 },
     ],
     isAd: true,
@@ -46,7 +45,6 @@ export const MOCK_SELLERS: Seller[] = [
     rating: 4.7,
     reviewCount: 18,
     products: [
-      { type: 'phone', name: '전화 데이트', price: 10000 },
       { type: 'coffee', name: '커피 데이트', price: 50000 },
     ],
     isAd: false,
@@ -82,7 +80,6 @@ export const MOCK_SELLERS: Seller[] = [
     rating: 4.6,
     reviewCount: 12,
     products: [
-      { type: 'phone', name: '전화 데이트', price: 10000 },
       { type: 'coffee', name: '커피 데이트', price: 50000 },
     ],
     isAd: false,
@@ -118,7 +115,6 @@ export const MOCK_SELLERS: Seller[] = [
     rating: 4.5,
     reviewCount: 9,
     products: [
-      { type: 'phone', name: '전화 데이트', price: 15000 },
       { type: 'coffee', name: '커피 데이트', price: 50000 },
     ],
     isAd: false,
@@ -154,7 +150,6 @@ export const MOCK_SELLERS: Seller[] = [
     rating: 4.7,
     reviewCount: 16,
     products: [
-      { type: 'phone', name: '전화 데이트', price: 10000 },
       { type: 'coffee', name: '커피 데이트', price: 45000 },
     ],
     isAd: false,
@@ -190,7 +185,6 @@ export const MOCK_SELLERS: Seller[] = [
     rating: 4.4,
     reviewCount: 7,
     products: [
-      { type: 'phone', name: '전화 데이트', price: 10000 },
       { type: 'coffee', name: '커피 데이트', price: 50000 },
     ],
     isAd: false,

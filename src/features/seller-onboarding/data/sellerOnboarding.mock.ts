@@ -118,7 +118,7 @@ export const SELLER_INTRO_HERO = {
   headlineAccent: '새로운 만남을',
   headlineSuffix: '시작해 보세요.',
   subheadline:
-    '판매자로 등록하고 전화, 커피, 식사 데이트를 제공할 수 있어요.',
+    '판매자로 등록하고 커피, 식사 데이트를 제공할 수 있어요.',
 };
 
 export const SELLER_INTRO_ACTIVITIES: SellerIntroActivityItem[] = [
@@ -131,7 +131,7 @@ export const SELLER_INTRO_ACTIVITIES: SellerIntroActivityItem[] = [
   {
     id: 'products',
     title: '데이트 상품 등록하기',
-    description: '전화, 커피, 식사 상품을 등록해요.',
+    description: '커피, 식사 상품을 등록해요.',
     icon: 'products',
   },
   {

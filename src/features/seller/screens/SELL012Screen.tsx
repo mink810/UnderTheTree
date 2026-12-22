@@ -70,7 +70,7 @@ export default function SELL012Screen() {
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>등록된 상품이 없어요</Text>
           <Text style={styles.emptySub}>
-            전화·커피·식사 데이트 상품을 등록해 보세요.
+            커피·식사 데이트 상품을 등록해 보세요.
           </Text>
           <Pressable
             style={styles.emptyBtn}

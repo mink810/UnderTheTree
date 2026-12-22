@@ -4,6 +4,7 @@ import {
   SellerCatalogProduct,
   SellerProductKind,
   SellerProductRegistrationDraft,
+  SellerRegistrableProductKind,
 } from '../types/seller-product-catalog.types';
 
 import { getMySellerProfileId, isUuid } from './sellerAuthService';
@@ -43,14 +44,23 @@ type CatalogRow = {
   product_categories?: { category_code: string } | { category_code: string }[] | null;
 };
 
-const KINDS: SellerProductKind[] = ['PHONE', 'COFFEE', 'MEAL'];
+/** 신규 등록 가능한 종류. 전화데이트(PHONE)는 정책상 제외. */
+const KINDS: SellerRegistrableProductKind[] = ['COFFEE', 'MEAL'];
+
+/**
+ * DB 조회 결과 해석용. 과거 PHONE 상품이 COFFEE로 잘못 보이지 않도록
+ * 표시용으로는 PHONE을 계속 인식한다.
+ */
+const DISPLAY_KINDS: SellerProductKind[] = ['PHONE', ...KINDS];
 
 function toKind(row: CatalogRow): SellerProductKind {
   const embed = Array.isArray(row.product_categories)
     ? row.product_categories[0]
     : row.product_categories;
   const code = (row.category_code ?? embed?.category_code ?? '').toUpperCase();
-  return (KINDS as string[]).includes(code) ? (code as SellerProductKind) : 'COFFEE';
+  return (DISPLAY_KINDS as string[]).includes(code)
+    ? (code as SellerProductKind)
+    : 'COFFEE';
 }
 
 function mapRow(row: CatalogRow): SellerCatalogProduct {
@@ -108,6 +118,11 @@ async function save(
 ): Promise<SellerCatalogProduct> {
   if (!draft.kind) {
     throw new Error('KIND_REQUIRED');
+  }
+  // 신규 등록은 등록 가능한 종류만 허용 (서버 save_my_product도 비활성 카테고리를 거부함).
+  // 기존 상품 수정은 카테고리를 바꾸지 않으므로 과거 PHONE 상품도 통과.
+  if (!productId && !(KINDS as string[]).includes(draft.kind)) {
+    throw new Error('상품 종류를 다시 선택해 주세요.');
   }
   const { data, error } = await supabase.rpc('save_my_product', {
     p_product_id: productId,

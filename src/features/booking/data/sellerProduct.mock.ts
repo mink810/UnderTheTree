@@ -2,22 +2,18 @@ import { MOCK_SELLERS } from '../../seller/data/seller.mock';
 import { DateProduct } from '../../seller/types/seller.types';
 import { SellerProduct, SellerProductType } from '../types/seller-product.types';
 
-const TYPE_TO_PRODUCT: Record<
-  DateProduct['type'],
-  {
-    type: SellerProductType;
-    description: string;
-    durationMinutes: number;
-    imageUrl: string;
-  }
+// 전화데이트는 정책상 제외되어 목업에 포함하지 않음 (DateProduct 타입은 과거 데이터 표시용으로 'phone' 유지)
+const TYPE_TO_PRODUCT: Partial<
+  Record<
+    DateProduct['type'],
+    {
+      type: SellerProductType;
+      description: string;
+      durationMinutes: number;
+      imageUrl: string;
+    }
+  >
 > = {
-  phone: {
-    type: 'PHONE',
-    description: '편안하게 목소리로 이야기를 나누는 시간',
-    durationMinutes: 30,
-    imageUrl:
-      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=900',
-  },
   coffee: {
     type: 'COFFEE',
     description: '카페에서 여유롭게 대화하며 서로를 알아가는 시간',
@@ -40,6 +36,9 @@ function buildProductsFromSellers(): SellerProduct[] {
   for (const seller of MOCK_SELLERS) {
     for (const product of seller.products) {
       const meta = TYPE_TO_PRODUCT[product.type];
+      if (!meta) {
+        continue;
+      }
 
       items.push({
         id: `${seller.id}-${product.type}`,
@@ -57,14 +56,15 @@ function buildProductsFromSellers(): SellerProduct[] {
 
   // 비활성 상품 샘플 (목록 API에서 필터링 검증용)
   items.push({
-    id: '1-phone-archived',
+    id: '1-coffee-archived',
     sellerId: '1',
-    type: 'PHONE',
-    name: '전화데이트(종료)',
+    type: 'COFFEE',
+    name: '커피데이트(종료)',
     description: '더 이상 제공하지 않는 상품',
-    imageUrl: TYPE_TO_PRODUCT.phone.imageUrl,
-    durationMinutes: 30,
-    price: 5000,
+    imageUrl:
+      'https://images.unsplash.com/photo-1511920170033-f8396924c10b?w=900',
+    durationMinutes: 60,
+    price: 30000,
     isActive: false,
   });
 

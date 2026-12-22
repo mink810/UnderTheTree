@@ -1,7 +1,10 @@
-import { SellerProductKind } from '../types/seller-product-catalog.types';
+import {
+  SellerProductKind,
+  SellerRegistrableProductKind,
+} from '../types/seller-product-catalog.types';
 
-export type ProductKindOption = {
-  kind: SellerProductKind;
+export type ProductKindOption<K extends SellerProductKind = SellerProductKind> = {
+  kind: K;
   title: string;
   subtitle: string;
   icon: string;
@@ -10,16 +13,8 @@ export type ProductKindOption = {
   defaultName: string;
 };
 
-export const SELLER_PRODUCT_KIND_OPTIONS: ProductKindOption[] = [
-  {
-    kind: 'PHONE',
-    title: '전화데이트',
-    subtitle: '전화로 만나요',
-    icon: '📞',
-    defaultPrice: 10_000,
-    defaultDurationMinutes: 30,
-    defaultName: '전화데이트',
-  },
+/** 상품 등록 화면에서 고를 수 있는 종류 (신규 등록용) */
+export const SELLER_PRODUCT_KIND_OPTIONS: ProductKindOption<SellerRegistrableProductKind>[] = [
   {
     kind: 'COFFEE',
     title: '커피데이트',
@@ -40,8 +35,28 @@ export const SELLER_PRODUCT_KIND_OPTIONS: ProductKindOption[] = [
   },
 ];
 
+/**
+ * 신규 등록은 막혔지만 과거 데이터 표시를 위해 남겨 둔 종류.
+ * 등록 선택지(SELLER_PRODUCT_KIND_OPTIONS)에는 절대 넣지 않는다.
+ */
+const LEGACY_PRODUCT_KIND_OPTIONS: ProductKindOption[] = [
+  {
+    kind: 'PHONE',
+    title: '전화데이트',
+    subtitle: '신규 등록 종료',
+    icon: '📞',
+    defaultPrice: 10_000,
+    defaultDurationMinutes: 30,
+    defaultName: '전화데이트',
+  },
+];
+
+/** 표시용 조회: 과거 전화데이트 상품도 라벨/아이콘을 돌려준다. */
 export function getProductKindOption(
   kind: SellerProductKind
 ): ProductKindOption | undefined {
-  return SELLER_PRODUCT_KIND_OPTIONS.find((o) => o.kind === kind);
+  return (
+    SELLER_PRODUCT_KIND_OPTIONS.find((o) => o.kind === kind) ??
+    LEGACY_PRODUCT_KIND_OPTIONS.find((o) => o.kind === kind)
+  );
 }

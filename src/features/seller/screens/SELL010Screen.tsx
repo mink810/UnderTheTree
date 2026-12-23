@@ -17,7 +17,7 @@ import { useRouter } from 'expo-router';
 
 import { COLORS } from '@/constants/colors';
 import { appAlert } from '@/utils/appAlert';
-import { SELLER_REGION_OPTIONS } from '@/features/seller-onboarding/data/sellerOnboarding.mock';
+import { SELLER_REGION_OPTIONS } from '@/features/seller-onboarding/constants/sellerOnboarding.constants';
 
 import SellerProfileMbtiGrid from '../components/SellerProfileMbtiGrid';
 import SellerProfilePhotoEditor from '../components/SellerProfilePhotoEditor';

@@ -16,7 +16,7 @@ import { useRouter } from 'expo-router';
 import { COLORS } from '@/constants/colors';
 
 import ApplicationStatusCard from '../components/ApplicationStatusCard';
-import { APPLICATION_RECEIVED_INFO_ITEMS } from '../data/sellerOnboarding.mock';
+import { APPLICATION_RECEIVED_INFO_ITEMS } from '../constants/sellerOnboarding.constants';
 import { sellerOnboardingService } from '../services/sellerOnboardingService';
 
 function ReceivedHeroIcon() {

@@ -1,19 +1,11 @@
 import { isUuid } from '@/features/seller/services/sellerAuthService';
-import { supabase } from '@/services/supabase';
 
 import { bookingService } from '../../booking/services/bookingService';
 import { sellerService } from '../../seller/services/sellerService';
-import { MOCK_REVIEWS } from '../data/review.mock';
 import { ReviewListItem } from '../types/review-list.types';
 import { CreateReviewInput, Review } from '../types/review.types';
 
 import { reviewSupabaseService } from './reviewSupabaseService';
-
-let mockStore = [...MOCK_REVIEWS];
-
-function createMockId(): string {
-  return `rev_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-}
 
 async function buildListItems(reviews: Review[]): Promise<ReviewListItem[]> {
   const items: ReviewListItem[] = [];
@@ -39,21 +31,9 @@ async function buildListItems(reviews: Review[]): Promise<ReviewListItem[]> {
 }
 
 export const reviewService = {
+  /** 비로그인이면 빈 배열 */
   async getReviewsByBuyerId(): Promise<Review[]> {
-    const fromDb = await reviewSupabaseService.listMyReviews();
-    if (fromDb.length > 0) {
-      return fromDb;
-    }
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      return fromDb;
-    }
-
-    return [...mockStore];
+    return reviewSupabaseService.listMyReviews();
   },
 
   async getReviewListItems(): Promise<ReviewListItem[]> {
@@ -61,60 +41,43 @@ export const reviewService = {
     return buildListItems(reviews);
   },
 
+  /** 비로그인·없는 후기면 undefined */
   async getReviewByBookingId(
     bookingId: string
   ): Promise<Review | undefined> {
-    if (isUuid(bookingId)) {
-      const review = await reviewSupabaseService.getByReservationId(bookingId);
-      if (review) {
-        return review;
-      }
+    if (!isUuid(bookingId)) {
+      return undefined;
     }
-
-    return mockStore.find((review) => review.bookingId === bookingId);
+    const review = await reviewSupabaseService.getByReservationId(bookingId);
+    return review ?? undefined;
   },
 
   async hasReview(bookingId: string): Promise<boolean> {
-    if (isUuid(bookingId)) {
-      return reviewSupabaseService.hasReviewForReservation(bookingId);
+    if (!isUuid(bookingId)) {
+      return false;
     }
-
-    return mockStore.some((review) => review.bookingId === bookingId);
+    return reviewSupabaseService.hasReviewForReservation(bookingId);
   },
 
+  /** 비로그인·잘못된 id·등록 실패면 CREATE_FAILED, 중복이면 DUPLICATE_REVIEW 오류 */
   async createReview(input: CreateReviewInput): Promise<Review> {
-    if (isUuid(input.bookingId) && isUuid(input.sellerId)) {
-      const created = await reviewSupabaseService.createReview({
-        reservationId: input.bookingId,
-        sellerId: input.sellerId,
-        rating: input.rating,
-        tags: input.tags,
-        content: input.content,
-      });
-
-      if (!created) {
-        throw new Error('CREATE_FAILED');
-      }
-
-      return created;
+    if (!isUuid(input.bookingId) || !isUuid(input.sellerId)) {
+      throw new Error('CREATE_FAILED');
     }
 
-    const exists = mockStore.some(
-      (review) => review.bookingId === input.bookingId
-    );
+    const created = await reviewSupabaseService.createReview({
+      reservationId: input.bookingId,
+      sellerId: input.sellerId,
+      rating: input.rating,
+      tags: input.tags,
+      content: input.content,
+    });
 
-    if (exists) {
-      throw new Error('DUPLICATE_REVIEW');
+    if (!created) {
+      throw new Error('CREATE_FAILED');
     }
 
-    const review: Review = {
-      id: createMockId(),
-      ...input,
-      createdAt: new Date().toISOString(),
-    };
-
-    mockStore = [...mockStore, review];
-    return review;
+    return created;
   },
 
   async listVisibleSellerReviews(sellerId: string) {

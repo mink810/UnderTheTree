@@ -54,15 +54,4 @@ export const authSessionService = {
   async signOut(): Promise<void> {
     await supabase.auth.signOut();
   },
-
-  /** 개발·테스트: Mock 세션 없음 — 로그인 화면에서 실제 계정 사용 */
-  async signInDemo(): Promise<void> {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: 'demo@example.com',
-      password: 'demo1234',
-    });
-    if (error) {
-      throw error;
-    }
-  },
 };

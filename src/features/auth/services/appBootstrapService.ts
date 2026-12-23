@@ -49,7 +49,7 @@ export async function runAppBootstrap(): Promise<BootstrapResult> {
 
     await delayRemainingSplash(startedAt);
 
-    /** 스플래시 직후 로그인 화면으로 이동 (테스트 진입 화면은 /test-entry로 직접 접근) */
+    /** 스플래시 직후 로그인 화면으로 이동 */
     return { kind: 'success', nextHref: '/login' };
   } catch {
     await delayRemainingSplash(startedAt);

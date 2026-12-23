@@ -18,7 +18,7 @@ import { COLORS } from '@/constants/colors';
 
 import SellerOnboardingFlowStepper from '../components/SellerOnboardingFlowStepper';
 import SellerProfileForm from '../components/SellerProfileForm';
-import { PROFILE_FLOW_STEPS } from '../data/sellerOnboarding.mock';
+import { PROFILE_FLOW_STEPS } from '../constants/sellerOnboarding.constants';
 import { useSellerBasicInfo } from '../hooks/useSellerBasicInfo';
 
 /** SELL-002 판매자 정보 입력 */

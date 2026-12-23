@@ -11,5 +11,3 @@ export const REVIEW_TAG_OPTIONS = [
 export const REVIEW_MIN_LENGTH = 20;
 export const REVIEW_MAX_LENGTH = 500;
 export const REVIEW_MAX_IMAGES = 3;
-
-export const MOCK_BUYER_ID = 'buyer_mock_1';

@@ -1,14 +1,11 @@
 import { isUuid } from '@/features/seller/services/sellerAuthService';
 import { supabase } from '@/services/supabase';
 
-import { MOCK_NOTIFICATIONS } from '../data/notification.mock';
 import { AppNotification } from '../types/notification.types';
 
 import { notificationSupabaseService } from './notificationSupabaseService';
 
-let mockStore = [...MOCK_NOTIFICATIONS];
-
-async function shouldUseDb(): Promise<boolean> {
+async function isLoggedIn(): Promise<boolean> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -16,60 +13,50 @@ async function shouldUseDb(): Promise<boolean> {
 }
 
 export const notificationService = {
+  /** 비로그인이면 빈 배열 */
   async getNotifications(): Promise<AppNotification[]> {
-    if (await shouldUseDb()) {
-      const fromDb = await notificationSupabaseService.listForCurrentUser();
-      if (fromDb.length > 0) {
-        return fromDb;
-      }
-      return fromDb;
+    if (!(await isLoggedIn())) {
+      return [];
     }
-
-    return [...mockStore].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    return notificationSupabaseService.listForCurrentUser();
   },
 
+  /** 비로그인·없는 알림이면 undefined */
   async getNotificationById(
     id: string
   ): Promise<AppNotification | undefined> {
-    if (isUuid(id) && (await shouldUseDb())) {
-      const row = await notificationSupabaseService.getById(id);
-      if (row) {
-        return row;
-      }
+    if (!isUuid(id) || !(await isLoggedIn())) {
+      return undefined;
     }
-
-    return mockStore.find((item) => item.id === id);
+    const row = await notificationSupabaseService.getById(id);
+    return row ?? undefined;
   },
 
+  /** 비로그인이면 0 */
   async getUnreadCount(): Promise<number> {
-    if (await shouldUseDb()) {
-      const items = await notificationSupabaseService.listForCurrentUser();
-      return items.filter((item) => !item.isRead).length;
+    if (!(await isLoggedIn())) {
+      return 0;
     }
-
-    return mockStore.filter((item) => !item.isRead).length;
+    const items = await notificationSupabaseService.listForCurrentUser();
+    return items.filter((item) => !item.isRead).length;
   },
 
+  /** 비로그인이면 NOT_AUTHENTICATED, 잘못된 id면 NOTIFICATION_NOT_FOUND 오류 */
   async markAsRead(id: string): Promise<void> {
-    if (isUuid(id) && (await shouldUseDb())) {
-      await notificationSupabaseService.markAsRead(id);
-      return;
+    if (!(await isLoggedIn())) {
+      throw new Error('NOT_AUTHENTICATED');
     }
-
-    mockStore = mockStore.map((item) =>
-      item.id === id ? { ...item, isRead: true } : item
-    );
+    if (!isUuid(id)) {
+      throw new Error('NOTIFICATION_NOT_FOUND');
+    }
+    await notificationSupabaseService.markAsRead(id);
   },
 
+  /** 비로그인이면 NOT_AUTHENTICATED 오류 */
   async markAllAsRead(): Promise<void> {
-    if (await shouldUseDb()) {
-      await notificationSupabaseService.markAllAsRead();
-      return;
+    if (!(await isLoggedIn())) {
+      throw new Error('NOT_AUTHENTICATED');
     }
-
-    mockStore = mockStore.map((item) => ({ ...item, isRead: true }));
+    await notificationSupabaseService.markAllAsRead();
   },
 };

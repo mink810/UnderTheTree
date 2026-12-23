@@ -1,15 +1,16 @@
 import { isUuid } from '@/features/seller/services/sellerAuthService';
-import { supabase } from '@/services/supabase';
 
-import { MOCK_BOOKINGS } from '../data/booking.mock';
 import { Booking } from '../types/booking.types';
 
 import { reviewSupabaseService } from '@/features/review/services/reviewSupabaseService';
 
-import { reservationSupabaseService } from './reservationSupabaseService';
+import {
+  ReservationError,
+  reservationSupabaseService,
+} from './reservationSupabaseService';
 
+/** 후기 작성 직후 DB 재조회 전까지 화면에 반영하기 위한 로컬 캐시 */
 const reviewWrittenIds = new Set<string>();
-let mockStore = [...MOCK_BOOKINGS];
 
 export const bookingService = {
   /** 결제 성공 후 호출. 실패하면 ReservationError(사용자용 메시지) */
@@ -32,58 +33,39 @@ export const bookingService = {
     });
   },
 
+  /** 비로그인이면 빈 배열 */
   async getBookings(): Promise<Booking[]> {
-    const fromDb = await reservationSupabaseService.listMyReservations(
-      reviewWrittenIds
-    );
-    if (fromDb.length > 0) {
-      return fromDb;
-    }
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      return fromDb;
-    }
-
-    return [...mockStore];
+    return reservationSupabaseService.listMyReservations(reviewWrittenIds);
   },
 
+  /** 비로그인·없는 예약이면 undefined */
   async getBookingById(id: string): Promise<Booking | undefined> {
-    if (isUuid(id)) {
-      const row = await reservationSupabaseService.getReservationById(
-        id,
-        reviewWrittenIds
-      );
-      if (row) {
-        const written =
-          row.reviewWritten ||
-          (await reviewSupabaseService.hasReviewForReservation(id));
-        return { ...row, reviewWritten: written };
-      }
-    }
-
-    return mockStore.find((item) => item.id === id);
-  },
-
-  async requestCancel(bookingId: string): Promise<Booking | undefined> {
-    if (isUuid(bookingId)) {
-      await reservationSupabaseService.cancelReservation(bookingId);
-      return this.getBookingById(bookingId);
-    }
-
-    const index = mockStore.findIndex((item) => item.id === bookingId);
-    if (index < 0) {
+    if (!isUuid(id)) {
       return undefined;
     }
 
-    mockStore[index] = {
-      ...mockStore[index],
-      status: 'CANCEL_REQUESTED',
-    };
-    return mockStore[index];
+    const row = await reservationSupabaseService.getReservationById(
+      id,
+      reviewWrittenIds
+    );
+    if (!row) {
+      return undefined;
+    }
+
+    const written =
+      row.reviewWritten ||
+      (await reviewSupabaseService.hasReviewForReservation(id));
+    return { ...row, reviewWritten: written };
+  },
+
+  /** 실패하면 ReservationError(사용자용 메시지)를 던진다 */
+  async requestCancel(bookingId: string): Promise<Booking | undefined> {
+    if (!isUuid(bookingId)) {
+      throw new ReservationError('예약을 찾을 수 없어요.');
+    }
+
+    await reservationSupabaseService.cancelReservation(bookingId);
+    return this.getBookingById(bookingId);
   },
 
   async markReviewWritten(

@@ -5,7 +5,7 @@ import { supabase } from '@/services/supabase';
 import {
   ACTIVE_VERIFICATION_PROVIDER,
   DEFAULT_IDENTITY_VERIFICATION,
-} from '../data/sellerOnboarding.mock';
+} from '../constants/sellerOnboarding.constants';
 import {
   IdentityVerificationResult,
   getIdentityVerificationProvider,

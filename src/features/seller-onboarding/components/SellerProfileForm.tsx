@@ -11,7 +11,7 @@ import {
 
 import { COLORS } from '@/constants/colors';
 
-import { SELLER_REGION_OPTIONS } from '../data/sellerOnboarding.mock';
+import { SELLER_REGION_OPTIONS } from '../constants/sellerOnboarding.constants';
 import { SellerBasicInfoDraft } from '../types/sellerOnboarding.types';
 import {
   SELLER_INTRO_MAX_LENGTH,

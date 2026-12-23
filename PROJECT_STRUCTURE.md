@@ -30,7 +30,6 @@ src/
 ├── app/                                    # Expo Router (URL만)
 │   ├── _layout.tsx                         # 루트 Stack
 │   ├── index.tsx                           # COM-001 스플래시 → `COM001Screen`
-│   ├── test-entry.tsx                      # 개발용 테스트 진입
 │   ├── login.tsx                           # COM-002
 │   ├── find-id.tsx                         # COM-003
 │   ├── find-password.tsx                   # COM-004
@@ -85,7 +84,7 @@ src/
 │
 ├── features/
 │   ├── auth/                 # 로그인·가입·세션·부트스트랩 (components, services, types, …)
-│   ├── common/               # COM-001 스플래시, 브랜드 로고, 강제 업데이트, TestEntry
+│   ├── common/               # COM-001 스플래시, 브랜드 로고, 강제 업데이트
 │   ├── discovery/            # BUY-001 메인 홈 (필터·정렬 UI)
 │   ├── seller/               # BUY-003 + SELL-008~033 판매자·프로필·상품·일정·예약
 │   ├── seller-onboarding/    # SELL-001~007 등록 플로우
@@ -104,8 +103,7 @@ src/
 ├── hooks/                    # useSafeAreaLayout
 ├── services/
 │   ├── api/apiClient.ts      # HTTP 클라이언트(확장용)
-│   ├── supabase.ts           # Supabase 클라이언트
-│   └── testConnection.ts     # 연결 테스트
+│   └── supabase.ts           # Supabase 클라이언트
 ├── store/index.ts            # 전역 스토어 자리 (현재 비어 있음)
 ├── types/common.types.ts
 └── utils/                    # formatPrice, sort
@@ -142,7 +140,6 @@ export default function HomeRoute() {
 | `/find-password` | COM-004 | `auth/screens/COM004Screen` |
 | `/sign-up` | COM-005 | `auth/screens/COM005Screen` |
 | `/force-update` | — | `common/screens/ForceUpdateScreen` |
-| `/test-entry` | — | `common/screens/TestEntryScreen` |
 
 ### 구매자 (`(buyer)/`)
 
@@ -202,8 +199,8 @@ export default function HomeRoute() {
 
 | 모듈 | 역할 |
 | :--- | :--- |
-| **auth** | Mock 로그인·가입, `BuyerAuthGate`, `appBootstrapService`(스플래시 후 분기) |
-| **common** | 스플래시(COM-001), 브랜드 로고, 강제 업데이트, 개발용 TestEntry |
+| **auth** | Supabase 로그인·가입, `BuyerAuthGate`, `appBootstrapService`(스플래시 후 분기) |
+| **common** | 스플래시(COM-001), 브랜드 로고, 강제 업데이트 |
 | **discovery** | 구매자 메인 홈(BUY-001), 필터·정렬 |
 | **seller** | 구매자용 프로필(BUY-003) + 판매자 마이·프로필·상품·일정·예약·설정 |
 | **seller-onboarding** | 판매자 전환·심사 플로우(SELL-001~007) |

@@ -23,7 +23,7 @@ import {
   SELLER_INTRO_HERO,
   SELLER_INTRO_NOTICES,
   SELLER_ONBOARDING_STEPS,
-} from '../data/sellerOnboarding.mock';
+} from '../constants/sellerOnboarding.constants';
 import { useSellerOnboarding } from '../hooks/useSellerOnboarding';
 import { SellerIntroActivityItem } from '../types/sellerOnboarding.types';
 
@@ -69,7 +69,7 @@ export default function SELL001Screen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Pressable
-          onPress={() => goBackOrReplace(router, '/test-entry' as Href)}
+          onPress={() => goBackOrReplace(router, '/my' as Href)}
           style={styles.headerSide}
           hitSlop={8}
         >

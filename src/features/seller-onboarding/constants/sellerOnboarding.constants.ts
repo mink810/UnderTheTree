@@ -1,6 +1,4 @@
 import {
-  BuyerProfileSnapshot,
-  SellerApplication,
   SellerIdentityVerification,
   SellerIntroActivityItem,
   SellerOnboardingStep,
@@ -8,41 +6,19 @@ import {
   VerificationRequirementItem,
 } from '../types/sellerOnboarding.types';
 
-/** Mock 로그인 구매자 (다음 화면에서 프로필 재사용) */
-export const MOCK_CURRENT_BUYER: BuyerProfileSnapshot = {
-  userId: 'buyer-001',
-  nickname: '민지',
-  age: 26,
-  region: '서울',
-};
-
-export const DEFAULT_SELLER_APPLICATION: SellerApplication = {
-  userId: MOCK_CURRENT_BUYER.userId,
-  status: 'NOT_APPLIED',
-};
-
-/**
- * 상태별 화면 테스트 시 아래 값을 설정한다.
- * null이면 AsyncStorage에 저장된 값(없으면 NOT_APPLIED)을 사용한다.
- */
-export const DEV_MOCK_APPLICATION_PRESET: SellerApplication | null = null;
-
+/** 인증 기록이 없을 때의 초기값 (userId는 호출 측에서 채운다) */
 export const DEFAULT_IDENTITY_VERIFICATION: SellerIdentityVerification = {
-  userId: MOCK_CURRENT_BUYER.userId,
+  userId: '',
   status: 'NOT_STARTED',
 };
 
-export const DEV_MOCK_VERIFICATION_PRESET: SellerIdentityVerification | null =
-  null;
-
-/** 실제 연동 시 `nice` 등으로 변경 (서버·업체 계약 필요) */
+/**
+ * 사용 중인 본인인증 provider.
+ * 실제 본인확인 업체(NICE 등) 연동 전이라 'mock' provider(플레이스홀더)를 쓴다.
+ * 실제 성인 여부 판정은 sellerOnboardingService가 가입 정보(생년월일)로 하고,
+ * 서버도 신청 제출 시 다시 검증한다. 연동 시 `nice` 등으로 변경 (서버·업체 계약 필요).
+ */
 export const ACTIVE_VERIFICATION_PROVIDER = 'mock' as const;
-
-/** Mock 본인 인증 API가 내려주는 실명·출생 연도 */
-export const MOCK_VERIFIED_IDENTITY = {
-  verifiedName: '김민준',
-  birthYear: 1997,
-};
 
 export const SELLER_REGION_OPTIONS: string[] = [
   '서울특별시 강남구',

@@ -92,7 +92,7 @@ export default function BUY001Screen() {
       {__DEV__ ? (
         <View style={styles.testLogoutBar}>
           <Pressable onPress={() => void handleTestLogout()}>
-            <Text style={styles.testLogoutText}>로그아웃 (테스트)</Text>
+            <Text style={styles.testLogoutText}>로그아웃</Text>
           </Pressable>
         </View>
       ) : null}

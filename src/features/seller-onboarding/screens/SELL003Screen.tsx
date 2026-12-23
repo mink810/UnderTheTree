@@ -21,7 +21,7 @@ import {
   VERIFICATION_INFO_NOTICES,
   VERIFICATION_PROGRESS_STEPS,
   VERIFICATION_REQUIREMENTS,
-} from '../data/sellerOnboarding.mock';
+} from '../constants/sellerOnboarding.constants';
 import { useSellerVerification } from '../hooks/useSellerVerification';
 
 function ShieldHeroIcon() {

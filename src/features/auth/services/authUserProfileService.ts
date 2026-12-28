@@ -6,6 +6,33 @@ import { PublicUserProfileUpsert } from '../types/publicUserRow.types';
 
 export type UserAccountStatus = 'ACTIVE' | 'SUSPENDED' | 'WITHDRAWN';
 
+/** 로그인·세션 복원 공통 — 이용 불가 계정 안내 문구 */
+export const BLOCKED_ACCOUNT_MESSAGES = {
+  WITHDRAWN: '탈퇴한 회원은 로그인할 수 없어요.',
+  SUSPENDED: '이용이 정지된 계정이에요. 고객센터로 문의해 주세요.',
+} as const;
+
+export type BlockedAccountStatus = keyof typeof BLOCKED_ACCOUNT_MESSAGES;
+
+/**
+ * 세션 복원용 계정 상태 조회.
+ * 조회 실패(네트워크 등)·행 없음은 null — 호출부는 null이면 "확인 못 함"으로 취급해야 한다.
+ */
+export async function fetchAccountStatusByAuthId(
+  authUserId: string
+): Promise<UserAccountStatus | null> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('account_status')
+    .eq('user_id', authUserId)
+    .maybeSingle();
+
+  if (error || !data) {
+    return null;
+  }
+  return (data.account_status as UserAccountStatus | null) ?? null;
+}
+
 export type UserProfileRow = {
   login_id: string;
   nickname: string;

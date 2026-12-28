@@ -5,6 +5,8 @@ import { authSessionService } from './authSessionService';
 export type BootstrapSuccess = {
   kind: 'success';
   nextHref: Href;
+  /** 정지·탈퇴 계정 세션을 정리한 경우 이동 후 보여줄 안내 */
+  blockedMessage?: string;
 };
 
 export type BootstrapForceUpdate = {
@@ -41,6 +43,8 @@ export async function runAppBootstrap(): Promise<BootstrapResult> {
   try {
     await authSessionService.warmUp();
     await authSessionService.clearInvalidSessions();
+    /** 복원된 세션의 계정이 정지·탈퇴로 확인되면 로그아웃 (조회 실패 시엔 유지) */
+    const blocked = await authSessionService.enforceAccountStatus();
 
     if (FORCE_UPDATE_REQUIRED) {
       await delayRemainingSplash(startedAt);
@@ -50,7 +54,11 @@ export async function runAppBootstrap(): Promise<BootstrapResult> {
     await delayRemainingSplash(startedAt);
 
     /** 스플래시 직후 로그인 화면으로 이동 */
-    return { kind: 'success', nextHref: '/login' };
+    return {
+      kind: 'success',
+      nextHref: '/login',
+      ...(blocked ? { blockedMessage: blocked.blockedMessage } : {}),
+    };
   } catch {
     await delayRemainingSplash(startedAt);
     return {

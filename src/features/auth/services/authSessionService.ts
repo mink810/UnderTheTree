@@ -2,6 +2,11 @@ import { supabase } from '@/services/supabase';
 
 import { AuthSessionStatus } from '../types/authSession.types';
 
+import {
+  BLOCKED_ACCOUNT_MESSAGES,
+  fetchAccountStatusByAuthId,
+} from './authUserProfileService';
+
 function statusFromExpiresAt(expiresAt?: number | null): AuthSessionStatus {
   if (!expiresAt) {
     return 'none';
@@ -39,6 +44,29 @@ export const authSessionService = {
     }
     if (statusFromExpiresAt(session.expires_at) !== 'valid') {
       await supabase.auth.signOut();
+    }
+  },
+
+  /**
+   * 세션 복원 시 계정 상태 재확인.
+   * SUSPENDED/WITHDRAWN이 "확인된" 경우에만 로그아웃하고 안내 문구를 돌려준다.
+   * 세션 없음·조회 실패·행 없음은 일시 오류일 수 있으므로 null(그대로 둠).
+   */
+  async enforceAccountStatus(): Promise<{ blockedMessage: string } | null> {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const userId = data.session?.user?.id;
+      if (!userId) {
+        return null;
+      }
+      const status = await fetchAccountStatusByAuthId(userId);
+      if (status !== 'SUSPENDED' && status !== 'WITHDRAWN') {
+        return null;
+      }
+      await supabase.auth.signOut();
+      return { blockedMessage: BLOCKED_ACCOUNT_MESSAGES[status] };
+    } catch {
+      return null;
     }
   },
 

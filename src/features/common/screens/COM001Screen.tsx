@@ -12,6 +12,7 @@ import {
 import { BRAND } from '@/constants/brand';
 import { COLORS } from '@/constants/colors';
 import { runAppBootstrap, type BootstrapResult } from '@/features/auth/services/appBootstrapService';
+import { appAlert } from '@/utils/appAlert';
 
 import AppBrandLogo from '../components/AppBrandLogo';
 
@@ -42,6 +43,9 @@ export default function COM001Screen() {
       }
 
       router.replace(result.nextHref);
+      if (result.blockedMessage) {
+        appAlert('로그인 실패', result.blockedMessage);
+      }
     },
     [router]
   );

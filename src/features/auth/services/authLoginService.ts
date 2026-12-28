@@ -3,6 +3,7 @@ import { supabase } from '@/services/supabase';
 import { LoginFailure, LoginResult } from '../types/login.types';
 
 import {
+  BLOCKED_ACCOUNT_MESSAGES,
   ensurePublicUserProfileFromAuthUser,
   fetchProfileByAuthId,
 } from './authUserProfileService';
@@ -107,16 +108,13 @@ export const authLoginService = {
     if (profile.account_status === 'WITHDRAWN') {
       await supabase.auth.signOut();
       consecutiveFailures += 1;
-      return failure('WITHDRAWN', '탈퇴한 회원은 로그인할 수 없어요.');
+      return failure('WITHDRAWN', BLOCKED_ACCOUNT_MESSAGES.WITHDRAWN);
     }
 
     if (profile.account_status === 'SUSPENDED') {
       await supabase.auth.signOut();
       consecutiveFailures += 1;
-      return failure(
-        'SUSPENDED',
-        '이용이 정지된 계정이에요. 고객센터로 문의해 주세요.'
-      );
+      return failure('SUSPENDED', BLOCKED_ACCOUNT_MESSAGES.SUSPENDED);
     }
 
     consecutiveFailures = 0;
